@@ -73,13 +73,13 @@ function ScenarioPicker({ onPick, status }) {
     <div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Red Ops</h1>
-        <span style={{ fontSize: 12.5, color: C.textSecondary }}>run the attack side, then go defend it</span>
+        <span style={{ fontSize: 12.5, color: C.textSecondary }}>Adversary simulation</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 20px', lineHeight: 1.55, maxWidth: 760 }}>
-        Every choice here is a decision an attacker makes, not code you write. The SOC reacts to each move as you make
-        it: a caught move raises its alertness and makes everything after it louder, three catches burn the
-        operation, and you can go dark once to shake the analyst off or abort and bank what you have. At the end you get
-        an evasion score, and a button to go defend this exact incident as the analyst.
+        Make the attacker's decisions while the SOC responds to each move. Every detection raises the SOC's alertness,
+        and three detections end the operation. You can go dark once to break contact, or abort and keep your
+        progress. Each operation ends with an evasion score and the option to investigate the same incident as the
+        analyst.
       </p>
       <RedCareer status={status} />
       {AVAILABLE.map((scenario) => {

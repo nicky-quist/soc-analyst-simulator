@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { C, MONO } from '../theme.js';
 
 // SVG charts
@@ -14,8 +15,25 @@ function formatHour12(hourStr) {
 }
 
 // Stacked bars
+// the chart's real width, so bars fill the panel instead of being letterboxed inside a fixed viewBox
+function useWidth(fallback) {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([entry]) => {
+      const w = Math.round(entry.contentRect.width);
+      if (w > 0) setWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width];
+}
+
 export function StackedBars({ data, keys, height = 150, xKey = 'hour', currentIndex = null }) {
-  const width = 720;
+  const [ref, width] = useWidth(720);
   const padBottom = currentIndex === null ? 18 : 30;
   const barGap = 3;
   const barWidth = (width - (data.length - 1) * barGap) / data.length;
@@ -23,7 +41,9 @@ export function StackedBars({ data, keys, height = 150, xKey = 'hour', currentIn
   const plot = height - padBottom;
 
   return (
+    <div ref={ref} style={{ width: '100%' }}>
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" aria-label={currentIndex === null ? 'Alert volume by hour' : 'Alert volume by hour, the last bar is the current hour'}>
+      <line x1="0" x2={width} y1={plot + 0.5} y2={plot + 0.5} stroke={C.border} />
       {data.map((row, i) => {
         const x = i * (barWidth + barGap);
         let y = plot;
@@ -57,6 +77,7 @@ export function StackedBars({ data, keys, height = 150, xKey = 'hour', currentIn
         );
       })}
     </svg>
+    </div>
   );
 }
 
@@ -156,34 +177,33 @@ function arcPath(cx, cy, r, startAngle, endAngle) {
 }
 
 // Gauge
-export function Gauge({ value, max = 100, unit = '', bands, size = 148, label }) {
-  const W = 200, H = 150, cx = W / 2, cy = 100, r = 74, strokeWidth = 15;
-  const clamped = Math.max(0, Math.min(max, value));
+export function Gauge({ value, max = 100, unit = '', bands, size = 148, label, target }) {
+  // a single progress arc on a neutral track: the arc takes its band's color, and value == null
+  // (nothing to measure yet) shows an empty track and a dash rather than a misleading 0% or 100%
+  const W = 200, H = 128, cx = W / 2, cy = 104, r = 78, strokeWidth = 12;
+  const empty = value == null;
+  const clamped = empty ? 0 : Math.max(0, Math.min(max, value));
   const useBands = bands || [
     { upTo: max * 0.5, color: BAND_COLORS.critical },
     { upTo: max * 0.75, color: BAND_COLORS.high },
     { upTo: max * 0.9, color: BAND_COLORS.medium },
     { upTo: max, color: BAND_COLORS.low },
   ];
-
-  const segments = useBands.reduce((acc, b) => {
-    const prevUpTo = acc.length ? acc[acc.length - 1].upTo : 0;
-    acc.push({ upTo: b.upTo, color: b.color, startAngle: 180 - (prevUpTo / max) * 180, endAngle: 180 - (b.upTo / max) * 180 });
-    return acc;
-  }, []);
-
   const activeColor = (useBands.find((b) => clamped <= b.upTo) || useBands[useBands.length - 1]).color;
-  const needle = polarPoint(cx, cy, r - 8, 180 - (clamped / max) * 180);
+  const endAngle = 180 - (clamped / max) * 180;
+  const tick = target == null || empty ? null : [polarPoint(cx, cy, r - 9, 180 - (target / max) * 180), polarPoint(cx, cy, r + 9, 180 - (target / max) * 180)];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={size} height={(size * H) / W} role="img" aria-label={label}>
-      {segments.map((s, i) => (
-        <path key={i} d={arcPath(cx, cy, r, s.startAngle, s.endAngle)} fill="none" stroke={s.color} strokeWidth={strokeWidth} />
-      ))}
-      <line x1={cx} y1={cy} x2={needle.x} y2={needle.y} stroke={C.text} strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx={cx} cy={cy} r="5" fill={C.text} />
-      <text x={cx} y={cy + 30} textAnchor="middle" fontSize="26" fontWeight="800" fill={activeColor}>
-        {Math.round(clamped)}{unit}
+    <svg viewBox={`0 0 ${W} ${H}`} width={size} height={(size * H) / W} role="img"
+      aria-label={empty ? `${label}: no data yet` : `${label}: ${Math.round(clamped)}${unit}`}>
+      <path d={arcPath(cx, cy, r, 180, 0)} fill="none" stroke={C.border} strokeWidth={strokeWidth} strokeLinecap="round" />
+      {!empty && clamped > 0 && (
+        <path d={arcPath(cx, cy, r, 180, endAngle)} fill="none" stroke={activeColor} strokeWidth={strokeWidth} strokeLinecap="round" />
+      )}
+      {tick && <line x1={tick[0].x} y1={tick[0].y} x2={tick[1].x} y2={tick[1].y} stroke={C.textSecondary} strokeWidth="2.5" />}
+      <text x={cx} y={cy - 6} textAnchor="middle" fontSize="30" fontWeight="700" fill={empty ? C.textMuted : C.text}
+        style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {empty ? '—' : `${Math.round(clamped)}${unit}`}
       </text>
     </svg>
   );

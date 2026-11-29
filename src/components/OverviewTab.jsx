@@ -30,8 +30,8 @@ export default function OverviewTab({ scenario, showWalkthrough, caseFile, close
           <SectionLabel icon={<IconUsers size={13} />}>Hints</SectionLabel>
           {!closed && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: nudge || showWalkthrough ? 12 : 0 }}>
-              <span style={{ fontSize: 13, color: C.textSecondary }}>Stuck? Ask a coworker for a nudge.</span>
-              <Button variant="ghost" onClick={askTier2}>Ask Tier 2 for a nudge</Button>
+              <span style={{ fontSize: 13, color: C.textSecondary }}>Blocked? A Tier 2 analyst can point you in the right direction.</span>
+              <Button variant="ghost" onClick={askTier2}>Request a hint</Button>
             </div>
           )}
           {nudge && <PersonaMessage persona={nudge} />}
@@ -58,7 +58,7 @@ export default function OverviewTab({ scenario, showWalkthrough, caseFile, close
         <DetailRow label="Reported severity">
           <SeverityBadge severity={alert.reportedSeverity} />
           <span style={{ fontSize: 12, color: C.textMuted, marginLeft: 8 }}>
-            what the tool said — yours to confirm or overturn
+            as reported by the detection tool; confirm or adjust it in the report
           </span>
         </DetailRow>
         {alert.entities.map((entity) => (

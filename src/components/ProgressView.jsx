@@ -58,7 +58,7 @@ export default function ProgressView({ progress, currentFocus, onToggleAdaptive,
     <div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Your progress</h1>
-        <span style={{ fontSize: 12.5, color: C.textSecondary }}>across every shift on this browser</span>
+        <span style={{ fontSize: 12.5, color: C.textSecondary }}>Performance across all shifts on this device</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 14px', lineHeight: 1.55, maxWidth: 760 }}>
         Only your first attempt at each case counts, and not if Learn mode was open. A retry comes after the debrief

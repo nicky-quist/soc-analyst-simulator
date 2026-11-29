@@ -56,10 +56,10 @@ export function Panel({ title, icon, hint, children, style }) {
   );
 }
 
-function GaugeCard({ label, value, hint, bands, unit = '%' }) {
+function GaugeCard({ label, value, hint, bands, unit = '%', target }) {
   return (
     <div style={{ flex: '1 1 150px', textAlign: 'center', minWidth: 140 }}>
-      <Gauge value={value} unit={unit} bands={bands} label={label} />
+      <Gauge value={value} unit={unit} bands={bands} label={label} target={target} />
       <div style={{ fontSize: 12, fontWeight: 700, color: C.text }}>{label}</div>
       <div style={{ fontSize: 10.5, color: C.textMuted, marginTop: 2, minHeight: 14 }}>{hint || ' '}</div>
     </div>
@@ -214,23 +214,24 @@ export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, 
       </div>
 
       <div className="sim-dash-grid">
-        <Panel title="Shift performance" icon={<IconTrendingUp size={13} />} hint="green is good, red needs attention" style={{ gridColumn: 'span 2' }}>
+        <Panel title="Shift performance" icon={<IconTrendingUp size={13} />} hint="this shift" style={{ gridColumn: 'span 2' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-around', gap: 12 }}>
             <GaugeCard
               label="SLA compliance"
-              value={compliance.pct ?? 100}
-              hint={compliance.handled ? complianceHint : `target ${SLA_TARGET}% — nothing handled yet`}
+              value={compliance.handled ? compliance.pct : null}
+              target={SLA_TARGET}
+              hint={compliance.handled ? complianceHint : `target ${SLA_TARGET}% · no alerts handled yet`}
               bands={SLA_BANDS}
             />
             <GaugeCard
               label="Avg case score"
-              value={avgScore ?? 0}
+              value={avgScore}
               hint={avgScore == null ? 'no cases closed yet' : 'this shift'}
               bands={SCORE_BANDS}
             />
             <GaugeCard
               label="Resolved correctly"
-              value={closed.length ? Math.round((resolvedWell.length / closed.length) * 100) : 0}
+              value={closed.length ? Math.round((resolvedWell.length / closed.length) * 100) : null}
               hint={closed.length ? `${resolvedWell.length}/${closed.length} closed cases` : 'no cases closed yet'}
               bands={SCORE_BANDS}
             />
@@ -246,7 +247,7 @@ export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, 
           }))} />
         </Panel>
 
-        <Panel title="Open alerts requiring action" icon={<IconListChecks size={13} />} hint="click to work one" style={{ gridColumn: 'span 2' }}>
+        <Panel title="Open alerts requiring action" icon={<IconListChecks size={13} />} hint="select an alert to open it" style={{ gridColumn: 'span 2' }}>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
               <thead>
@@ -304,12 +305,12 @@ export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, 
           </div>
         </Panel>
 
-        <Panel title="Alert pipeline — today" icon={<IconFilter size={13} />} hint="before a human sees anything">
+        <Panel title="Alert pipeline — today" icon={<IconFilter size={13} />} hint="pre-analyst filtering">
           <Funnel stages={funnelTotals(scenarios.length)} format={formatCount} />
           <div style={{ fontSize: 11.5, color: C.textMuted, lineHeight: 1.55, marginTop: 6 }}>
             {formatCount(AUTOMATION_FUNNEL[0].value)} events became {AUTOMATION_FUNNEL[1].value} alerts, of which
             {' '}{Math.round((AUTOMATION_FUNNEL[2].value / AUTOMATION_FUNNEL[1].value) * 100)}% were closed by automation
-            before anyone read them. Your queue is what survived that.
+            before reaching an analyst. The remainder is routed to the queue.
           </div>
         </Panel>
 
@@ -325,8 +326,7 @@ export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, 
             />
           ))}
           <div style={{ fontSize: 11.5, color: C.textMuted, marginTop: 6, lineHeight: 1.55 }}>
-            This is why case tools insist on a technique per incident: mapped incidents are what turn into this chart,
-            and this chart is what buys the next detection engineer.
+            Coverage is built from the ATT&amp;CK technique recorded on each incident, which is why every case requires one.
           </div>
         </Panel>
 

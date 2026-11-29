@@ -81,7 +81,7 @@ export default function TeamTab({ progress, closedCases = [], warRoomActive = fa
     <div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{COMPANY.name} — Security team</h1>
-        <span style={{ fontSize: 12.5, color: C.textSecondary }}>who's actually online right now</span>
+        <span style={{ fontSize: 12.5, color: C.textSecondary }}>Staff currently on shift</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 20px', lineHeight: 1.55, maxWidth: 760 }}>
         Presence here isn't decoration — it's read off the shift you're actually running. The CEO stays offline until

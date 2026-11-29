@@ -15,7 +15,7 @@ export function presenceFor(personKey, ctx) {
 
   switch (personKey) {
     case 'tier2':
-      return { status: STATUS.ONLINE, label: 'Available — ask for a nudge from Overview' };
+      return { status: STATUS.ONLINE, label: 'Available — request a hint from Overview' };
 
     case 'teamLead':
       return { status: STATUS.ONLINE, label: 'Running the shift' };

@@ -140,12 +140,12 @@ export default function LeaderboardView({ progress, redProgress, onOpenSettings 
     <div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Leaderboard</h1>
-        <span style={{ fontSize: 12.5, color: C.textSecondary }}>you against the SEA SOC roster and real players</span>
+        <span style={{ fontSize: 12.5, color: C.textSecondary }}>Standings against the SEA SOC roster and online players</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 14px', lineHeight: 1.55, maxWidth: 760 }}>
-        Four boards, one list. The SEA SOC roster is fictional and fixed; the real players are other people signed in
-        with GitHub. Sign in and your standing is shared and keeps itself up to date as you play, under a display name
-        you choose. Ties share a rank, and you are listed first among them.
+        Four boards: Blue Team, Red Team, Fast Triage and Secrets. The SEA SOC roster is fictional. Online players sign
+        in with GitHub and appear under a display name of their choice, and their standings update automatically.
+        Tied players share a rank; you are listed first among them.
       </p>
 
       <div style={{ marginBottom: 16 }}>

@@ -354,7 +354,7 @@ export default function SOCAnalystSim() {
       ...current,
       assisted: true,
       nudgeAsks: { ...current.nudgeAsks, [nudgeKey]: (current.nudgeAsks?.[nudgeKey] || 0) + 1 },
-      timeline: note(current, 'assist', 'Asked Tier 2 for a nudge'),
+      timeline: note(current, 'assist', 'Requested a hint from Tier 2'),
     }));
   }
 

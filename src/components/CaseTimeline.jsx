@@ -19,8 +19,8 @@ export default function CaseTimeline({ entries = [] }) {
     <div>
       {entries.length === 0 && (
         <div style={{ fontSize: 12.5, color: C.textMuted, lineHeight: 1.6 }}>
-          Nothing recorded yet. Every search, lookup, and action you take on this alert appears here with the elapsed
-          time, and it is what the handoff to Tier 2 would be built from.
+          No activity recorded. Searches, lookups and response actions are logged here with the elapsed time and
+          form the basis of the Tier 2 handoff.
         </div>
       )}
       {entries.map((entry, i) => {

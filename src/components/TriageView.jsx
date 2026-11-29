@@ -180,7 +180,7 @@ export default function TriageView({ state, onChange }) {
     <div style={{ maxWidth: 980 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Alert triage</h1>
-        <span style={{ fontSize: 12.5, color: C.textSecondary }}>a first-pass read on any alert or log line</span>
+        <span style={{ fontSize: 12.5, color: C.textSecondary }}>First-pass analysis of an alert or log line</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 14px', lineHeight: 1.55, maxWidth: 760 }}>
         Detects the format (syslog, Windows Event, Suricata, Zeek conn.log, CEF, DNS, or free text), scores severity,

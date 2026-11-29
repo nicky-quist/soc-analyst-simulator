@@ -30,13 +30,13 @@ function Intro({ runs, onStart }) {
     <div>
       <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Fast Triage</h1>
-        <span style={{ fontSize: 12.5, color: C.textSecondary }}>volume, not depth</span>
+        <span style={{ fontSize: 12.5, color: C.textSecondary }}>Timed volume triage</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 18px', lineHeight: 1.55, maxWidth: 760 }}>
-        {RUN_SIZE} alerts, {Math.round(RUN_SECONDS / 60)} minutes. Each card gives you the fields a SIEM row would and
-        nothing to search: read it, then close it, send it to Tier 2, or page IR. You get no feedback until the end,
-        which is how a real queue works. The reported severity is only what the tool said. About a third of the run
-        is alerts that read scary and are benign, or read routine and are real.
+        {RUN_SIZE} alerts in {Math.round(RUN_SECONDS / 60)} minutes. Each card shows the fields of a SIEM row, with no
+        search access: close it, escalate to Tier 2, or page IR. Results are withheld until the run ends, as in a live
+        queue. Reported severity is the detection tool's assessment only; roughly a third of the alerts look severe
+        and are benign, or look routine and are malicious.
       </p>
 
       <Card style={{ padding: 16, marginBottom: 16 }}>
