@@ -9,6 +9,7 @@ export const TECHNIQUES = [
   { id: 'T1052.001', name: 'Exfiltration over USB', tactic: 'Exfiltration' },
   { id: 'T1053.005', name: 'Scheduled Task/Job: Scheduled Task', tactic: 'Persistence' },
   { id: 'T1059.001', name: 'Command and Scripting Interpreter: PowerShell', tactic: 'Execution' },
+  { id: 'T1071.001', name: 'Application Layer Protocol: Web Protocols', tactic: 'Command and Control' },
   { id: 'T1071.004', name: 'Application Layer Protocol: DNS', tactic: 'Command and Control' },
   { id: 'T1074.001', name: 'Local Data Staging', tactic: 'Collection' },
   { id: 'T1078', name: 'Valid Accounts', tactic: 'Defense Evasion' },

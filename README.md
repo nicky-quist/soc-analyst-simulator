@@ -26,12 +26,12 @@ Short on time? **Skip to debrief** on any case shows a fully graded example.
 ## What makes it different
 
 - **You find the evidence.** Nothing is clickable. You type the search, choose the index and widen the window. A mistyped octet, the wrong index and the default time range each return "0 events" with a specific, different diagnosis.
-- **Response actions can hurt.** There are 165 of them across the library and 69 are mistakes: rebooting a compromised host, isolating your own scanner, deleting the evidence, blackholing your own origin. The people affected reply in character, and a harmful action fails the case whatever the report says.
+- **Response actions can hurt.** There are 189 of them across the library and 80 are mistakes: rebooting a compromised host, isolating your own scanner, deleting the evidence, blackholing your own origin. The people affected reply in character, and a harmful action fails the case whatever the report says.
 - **Tier 1, then Tier 2.** The career path follows a real SOC: Trainee, Tier 1 Analyst, Senior Analyst, then Tier 2 Analyst. The Tier 2 desk hands you escalations from Tier 1 with their handoff notes. You scope the whole incident (what was touched, what survived Tier 1's fix, what was tried and refused), rebuild the timeline from the evidence, and decide what IR, Legal and Privacy need. Scoping and the timeline are graded alongside the report.
 - **A company worth defending.** Coastal Trust Bank has 3,900 staff across HQ, an operations center, two data centers, AWS and 74 branches. It has a staff directory, an asset inventory with owners and criticality tiers, a network map, crown jewels, vendors, the regulations it answers to, an escalation matrix and runbooks split by tier. Look up any host or user from inside a case, the way an analyst checks the CMDB.
 - **Then write the detection.** Every closed case opens a detection lab: write the rule that would have caught it, over the case's events plus a day of normal activity in the same sources. It's graded on what it catches and what it falsely flags, and the obvious first rule never passes.
 - **Grading you can audit.** It's rubric-based and deterministic, with no LLM in the loop. A test builds a textbook-perfect report for every scenario and requires exactly 100, which catches any rubric point that has quietly become unreachable.
-- **A career, not a quiz.** Nineteen Tier 1 scenarios, three Tier 2 incidents, a timed volume-triage mode, ranks you earn by breadth and not by volume, and three leaderboards against a fictional SOC roster.
+- **A career, not a quiz.** Nineteen Tier 1 scenarios, six Tier 2 incidents, a timed volume-triage mode, ranks you earn by breadth and not by volume, and three leaderboards against a fictional SOC roster.
 
 ## A look around
 
@@ -52,7 +52,7 @@ It also works on a phone (checked at 375px wide and on a short landscape screen)
 
 ## By the numbers
 
-19 scenarios + 3 Tier 2 incidents · 37 searchable data sources · 107 searches over 407 events · 165 response actions · 64 people and 55 assets in the company directory · 36 Fast Triage cards · 19 detection labs · 16 hidden secrets · 404 automated tests
+19 scenarios + 6 Tier 2 incidents · 38 searchable data sources · 125 searches over 471 events · 189 response actions · 64 people and 55 assets in the company directory · 36 Fast Triage cards · 19 detection labs · 16 hidden secrets · 404 automated tests
 
 ## Run it
 

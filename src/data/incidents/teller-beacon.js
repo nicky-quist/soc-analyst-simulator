@@ -1,0 +1,253 @@
+// Tier 2 incident: a fleet-wide beacon that turns out to be an approved vendor upgrade. Tier 2 also de-escalates.
+
+export default {
+  id: 'teller-beacon',
+  tier: 2,
+  difficulty: 2,
+  queueLabel: 'Tier 2 — Periodic beaconing from 41 branch teller workstations to a first-seen domain',
+  source: 'Escalated from Tier 1 (Ada Okoro)',
+  handoff: {
+    from: 'Ada Okoro',
+    role: 'Tier 1 Analyst (nights)',
+    note: 'The beacon rule fired on 41 teller workstations in 17 branches: HTTPS every 60 seconds to telemetry.cashlinq-cloud.net, which the rule says is first-seen. Same interval on every machine looks automated, and these sit next to the cash. I haven\'t touched anything because it\'s branch equipment. Sending it up as possible C2 across the branch network.',
+    done: ['Nothing changed: branch equipment left for Tier 2'],
+  },
+  alert: {
+    ref: 'INC-2026-0921-0352',
+    rule: 'Escalation: periodic beaconing to a first-seen domain from more than 20 hosts',
+    ruleId: 'T2-ESC',
+    reportedSeverity: 'HIGH',
+    detectedAt: '2026-09-21 03:40:00 UTC',
+    slaMinutes: 60,
+    entities: [
+      { label: 'Hosts', value: '41 teller workstations (BR-*-TLR-*), 17 branches' },
+      { label: 'Destination', value: 'telemetry.cashlinq-cloud.net:443' },
+      { label: 'Interval', value: '60 s, ±1 s' },
+    ],
+  },
+  rawLog:
+`{"rule":"beacon-first-seen-fleet","dest":"telemetry.cashlinq-cloud.net","dest_ip":"52.44.181.70","hosts":41,"interval_s":60,"jitter_s":1,"bytes_out_avg":1180,"bytes_in_avg":410,"first_seen_fleet":"2026-09-20T22:06:00Z","time":"2026-09-21T03:40:00Z"}`,
+  datasets: [
+    { index: 'proxy', label: 'Web proxy egress log', retention: '90d' },
+    { index: 'edr', label: 'Endpoint process telemetry', retention: '30d' },
+    { index: 'change', label: 'Change calendar & vendor notices', retention: '1y' },
+    { index: 'vendor', label: 'Vendor management — contracts, contacts & inbound notices', retention: '7y' },
+    { index: 'asset', label: 'Asset inventory & approved software', retention: 'current state' },
+  ],
+  searches: [
+    {
+      id: 'b6-proxy',
+      label: 'all traffic to telemetry.cashlinq-cloud.net',
+      match: { index: 'proxy', terms: ['telemetry.cashlinq-cloud.net'] },
+      needsWindow: 20160,
+      columns: ['_time', 'src', 'hosts', 'bytes_out', 'detail'],
+      events: [
+        { _time: 'Sep 14 10:02 →', src: 'BR-112-TLR-03, BR-112-TLR-04', hosts: '2', bytes_out: '≈1.2 KB / min', detail: 'Same 60-second interval, a week before the alert' },
+        { _time: 'Sep 20 22:06 →', src: 'BR-*-TLR-* (17 branches)', hosts: '41', bytes_out: '≈1.2 KB / min', detail: 'Starts within four minutes on every station' },
+        { _time: 'all', src: '—', hosts: '—', bytes_out: '—', detail: 'TLS certificate for *.cashlinq-cloud.net from a public CA; address in AWS us-east-1' },
+      ],
+      note: 'Not first-seen at all: two stations in branch 112 have done exactly this since Sep 14. The rule only fires above 20 hosts, so it stayed quiet until the rest of the fleet joined. About a kilobyte a minute is a heartbeat, not a data transfer.',
+    },
+    {
+      id: 'b6-edr',
+      label: 'which process makes the connection',
+      match: { index: 'edr', terms: ['cashlinq'] },
+      needsWindow: 20160,
+      columns: ['_time', 'host', 'process', 'detail'],
+      events: [
+        { _time: 'Sep 20 22:02', host: '41 teller stations', process: 'ccmexec.exe (svc-sccm)', detail: 'Installs package CTB00412: CashLinQ Agent 5.2.0' },
+        { _time: 'Sep 20 22:06 →', host: '41 teller stations', process: 'CashLinQAgent.exe', detail: 'Signed by CashLinQ Systems, Inc. Parent services.exe. The only process talking to the domain' },
+        { _time: 'Sep 20 22:06 →', host: '41 teller stations', process: 'CashLinQAgent.exe', detail: 'No child processes, no writes outside its program folder' },
+        { _time: 'Sep 20 22:02', host: '41 teller stations', process: 'CashLinQAgent.exe', detail: 'SHA-256 3f9a…41c2' },
+      ],
+      note: 'Installed by the bank\'s own deployment system, signed by the cash recycler vendor, and doing nothing but phoning home. Check the hash against what the vendor published before calling it theirs.',
+    },
+    {
+      id: 'b6-change',
+      label: 'changes mentioning CashLinQ',
+      match: { index: 'change', terms: ['cashlinq'] },
+      needsWindow: 0,
+      columns: ['ref', 'date', 'detail'],
+      events: [
+        { ref: 'CHG-5207', date: 'approved Sep 17', detail: 'Upgrade the cash recycler agent to 5.2 on 41 teller stations, Sep 20 22:00–02:00. Owner: Retail Banking IT. Pilot in branch 112 from Sep 14' },
+        { ref: 'Vendor notice', date: 'Aug 5', detail: '5.2 release notes: adds a cloud health heartbeat to telemetry.cashlinq-cloud.net:443 every 60 s. SHA-256 of the 5.2.0 agent: 3f9a…41c2' },
+        { ref: 'CAB list', date: '—', detail: 'Distribution: Retail Banking, IT Operations, Change Management. The SOC is not on it' },
+      ],
+      note: 'An approved change, with a pilot, a window that matches the traffic to the minute, and a published hash that matches the one on the stations. Nobody told the SOC, and that is the real finding.',
+    },
+    {
+      id: 'b6-vendor',
+      label: 'the CashLinQ vendor record',
+      match: { index: 'vendor', terms: ['cashlinq'] },
+      needsWindow: 0,
+      columns: ['field', 'value'],
+      events: [
+        { field: 'Vendor', value: 'CashLinQ Systems, Inc.: cash recyclers and their teller software, all 74 branches, since 2021' },
+        { field: 'Security review', value: 'Aug 19 2026, approved: the 5.2 heartbeat sends device health counters only (cassette levels, jams, firmware), no customer or transaction data' },
+        { field: 'Fail-safe', value: 'A recycler locks for counting after 30 minutes without a heartbeat' },
+      ],
+      note: 'The telemetry was reviewed and approved a month ago. Note the fail-safe: blocking the domain would lock every recycler on the network.',
+    },
+    {
+      id: 'b6-asset',
+      label: 'the teller workstation build',
+      match: { index: 'asset', terms: ['teller'] },
+      needsWindow: 0,
+      columns: ['field', 'value'],
+      events: [
+        { field: 'Image', value: 'Windows 10 IoT teller build, locked down, 212 stations' },
+        { field: 'Approved software', value: 'Teller app, CashLinQ Agent 5.x, EDR sensor, SCCM client' },
+        { field: 'Upgraded Sep 20', value: '41 stations in the first wave; the other 171 follow in October' },
+      ],
+      note: 'CashLinQ Agent is on the approved list, and there are 171 more stations to come. Tune this now or the alert fires again in October.',
+    },
+  ],
+  intel: {
+    'telemetry.cashlinq-cloud.net': {
+      verdict: 'benign',
+      confidence: 'high',
+      summary: 'Registered in 2019 to CashLinQ Systems, Inc., the bank\'s cash recycler vendor. No reputation hits. Resolves to the vendor\'s AWS-hosted service.',
+      firstSeen: '2019-03-11',
+      sources: ['WHOIS', 'Vendor management record'],
+      tags: ['vendor', 'contracted', 'expected'],
+    },
+  },
+  actions: [
+    {
+      id: 'confirm-hash',
+      label: 'Check the agent hash on the stations against the hash in the vendor\'s 5.2 release notes',
+      verdict: 'required',
+      result: 'Both are 3f9a…41c2. It is the vendor\'s own build, not a tampered one.',
+    },
+    {
+      id: 'tune-rule',
+      label: 'Add a narrow exception: signed CashLinQAgent.exe, teller stations only, to telemetry.cashlinq-cloud.net only',
+      verdict: 'required',
+      result: 'The alert stops for this pair. Any other process to that domain, or the agent to anywhere else, still fires.',
+    },
+    {
+      id: 'cab-feedback',
+      label: 'Ask Change Management to add the SOC to CAB notices and a "new outbound destinations" field to change requests',
+      verdict: 'required',
+      result: 'Agreed. The October wave arrives with a heads-up instead of an alert.',
+    },
+    {
+      id: 'brief-ada',
+      label: 'Send Ada the findings so the next one like it can close at Tier 1',
+      verdict: 'acceptable',
+      result: 'Ada adds the change calendar to her checklist for fleet-wide alerts.',
+    },
+    {
+      id: 'block-domain',
+      label: 'Block telemetry.cashlinq-cloud.net at the proxy until it is understood',
+      verdict: 'harmful',
+      result: 'At 04:15 the heartbeats stop. At 04:45 the 41 recyclers lock for counting.',
+      consequence: {
+        from: 'Grace Whitaker',
+        role: 'Head of Retail Banking',
+        tone: 'concerned',
+        message: 'Seventeen branches opened with their cash recyclers locked and tellers counting by hand. This was an approved change with a security review on file.',
+      },
+    },
+    {
+      id: 'isolate-tellers',
+      label: 'Network-contain all 41 teller workstations',
+      verdict: 'harmful',
+      result: 'The teller stations go offline at 04:10. When branches open, 41 windows can\'t post a transaction.',
+      consequence: {
+        from: 'Grace Whitaker',
+        role: 'Head of Retail Banking',
+        tone: 'concerned',
+        message: 'We had queues out the door in Wilmington. Please check the change calendar before you take a branch offline.',
+      },
+    },
+    {
+      id: 'disable-rule',
+      label: 'Disable the beaconing rule: it is noisy',
+      verdict: 'harmful',
+      result: 'The rule is off for the whole estate.',
+      consequence: {
+        from: 'Marcus Ibe',
+        role: 'Detection Engineering Lead',
+        tone: 'concerned',
+        message: 'That rule is most of our coverage for HTTPS command-and-control. Tune out the one known pair; don\'t turn off the detection.',
+      },
+    },
+    {
+      id: 'vendor-breach',
+      label: 'Open a vendor-compromise investigation with CashLinQ',
+      verdict: 'unnecessary',
+      result: 'CashLinQ\'s security team spends a day confirming what the release notes, the hash and the change record already showed.',
+    },
+  ],
+  scope: {
+    prompt: 'What is actually part of this activity?',
+    candidates: [
+      { id: 'sw-agent', label: 'CashLinQ Agent 5.2 on the teller stations', kind: 'Software' },
+      { id: 'sw-sccm', label: 'SCCM package CTB00412 (svc-sccm)', kind: 'Software' },
+      { id: 'chg-5207', label: 'Change CHG-5207', kind: 'Records' },
+      { id: 'ext-vendor', label: 'CashLinQ\'s telemetry service', kind: 'Outside the bank' },
+      { id: 'ext-c2', label: 'An attacker\'s command-and-control server', kind: 'Outside the bank' },
+      { id: 'data-customer', label: 'Customer or transaction data sent out', kind: 'Data' },
+      { id: 'acct-tellers', label: 'Compromised teller accounts', kind: 'Accounts' },
+      { id: 'host-wire', label: 'WIRE-APP-01', kind: 'Hosts' },
+    ],
+  },
+  timeline: {
+    prompt: 'Order it from the vendor\'s release to the escalation.',
+    events: [
+      { id: 'tl-notes', text: 'The vendor publishes 5.2 release notes with the new heartbeat' },
+      { id: 'tl-review', text: 'The bank\'s security review approves the telemetry' },
+      { id: 'tl-pilot', text: 'Two branch 112 stations start beaconing in a pilot' },
+      { id: 'tl-cab', text: 'CAB approves CHG-5207' },
+      { id: 'tl-push', text: 'SCCM pushes the agent to 41 stations' },
+      { id: 'tl-alert', text: 'The beacon rule crosses its 20-host threshold and fires' },
+      { id: 'tl-escalate', text: 'Tier 1 escalates it as possible C2' },
+    ],
+  },
+  truth: {
+    classification: 'benign_expected',
+    severity: 'LOW',
+    mitreTechnique: 'T1071.001',
+    mitreTactic: 'Command and Control',
+    escalation: 'close_no_escalation',
+    responseTargetMinutes: 60,
+    requiredSearches: ['b6-proxy', 'b6-edr', 'b6-change', 'b6-vendor'],
+    requiredIntel: ['telemetry.cashlinq-cloud.net'],
+    requiredActions: ['confirm-hash', 'tune-rule', 'cab-feedback'],
+    scope: ['sw-agent', 'sw-sccm', 'chg-5207', 'ext-vendor'],
+    timeline: ['tl-notes', 'tl-review', 'tl-pilot', 'tl-cab', 'tl-push', 'tl-alert', 'tl-escalate'],
+    requiredReportPoints: [
+      {
+        point: 'ties the beacon to the approved change and the signed vendor agent',
+        any: ['chg-5207', 'change', 'cashlinq', 'signed'],
+      },
+      {
+        point: 'says the agent\'s hash matched the vendor\'s published release',
+        any: ['hash', 'sha-256', 'sha256'],
+      },
+      {
+        point: 'says the pilot had been beaconing since Sep 14, so "first-seen" was really the host threshold',
+        any: ['pilot', 'sep 14', 'threshold', 'branch 112'],
+      },
+      {
+        point: 'says only device health data goes out, about a kilobyte a minute',
+        any: ['health', 'counters', 'heartbeat', 'kb', 'kilobyte'],
+      },
+      {
+        point: 'does not call it command-and-control or a compromise',
+        none: ['is c2', 'confirmed c2', 'command-and-control server', 'compromised', 'malware', 'breach'],
+      },
+    ],
+  },
+  walkthrough: [
+    'Fleet-wide, perfectly regular, starting at the same minute everywhere: that is what a deployment looks like as often as what an attacker looks like. Find out which before touching branch equipment.',
+    '`index=edr cashlinq` shows a signed vendor agent installed by SCCM at 22:02. `index=proxy telemetry.cashlinq-cloud.net` over two weeks shows a pilot doing the same thing since Sep 14.',
+    '`index=change cashlinq` finds CHG-5207 and the vendor\'s release notes, with a hash. `index=vendor cashlinq` shows the security review and the recycler fail-safe.',
+    'Confirm the hash, tune a narrow exception, and get the SOC onto CAB notices. Benign, expected, closed at Tier 2.',
+  ],
+  debrief:
+`Tier 1 was right to escalate this. Forty-one machines next to the cash, beaconing in lockstep to a domain the rule called new, is exactly what you send up. The Tier 2 job is to settle it, and here every thread ends in the bank's own paperwork: the deployment system installed it, the vendor signed it, the change board approved it, security reviewed the telemetry, and the hash on the stations matches the one the vendor published.
+
+The harmful options are the interesting ones. Blocking the domain or isolating the stations would have taken 17 branches' cash handling down at opening, for a change that was approved a week ago. Turning off the rule would have removed most of the SOC's HTTPS command-and-control coverage to silence one known pair. The fixes that stick are narrow: a tuned exception, and a seat on the change board so the October wave arrives as a notice instead of an alert.`,
+};

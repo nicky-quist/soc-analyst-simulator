@@ -89,5 +89,6 @@ export const VENDORS = [
   { name: 'Brightwater Card Services', access: 'Card processing; holds card data', risk: 'high', contact: 'Security desk, contract SLA 1 hour' },
   { name: 'Harbor & Lane Marketing', access: 'Guest accounts in Microsoft 365, the marketing share', risk: 'medium', contact: 'Agency lead' },
   { name: 'Statement print vendor', access: 'Pulls the monthly statement batch from AWS', risk: 'medium', contact: 'Through Finance' },
+  { name: 'CashLinQ Systems', access: 'Cash recyclers and their teller-station agent in every branch; the agent sends a health heartbeat to the vendor cloud', risk: 'medium', contact: 'Owned by Retail Banking IT; changes through CHG tickets' },
   { name: 'Qualys', access: 'Scanner appliance on the internal network', risk: 'low', contact: 'Security Engineering owns it' },
 ];

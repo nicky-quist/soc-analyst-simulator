@@ -62,7 +62,7 @@ src/
     incidents/       the Tier 2 incidents: the same shape, plus a handoff, scope candidates and timeline events
     company/         Coastal Trust Bank: profile, sites, departments, network, directory, assets, runbooks
     careerPath       what each tier does on a real SOC floor, and where the console trains it
-    techniques       54-technique ATT&CK catalog for the picker
+    techniques       55-technique ATT&CK catalog for the picker
     estate           shift-wide dashboard data, seeded per shift: volume, funnel, sources, coverage, feed
     fasttriage       the 36-card Fast triage pool, with ground truth and the deciding detail for each
     detectionLab     one rule-writing exercise per scenario: what to catch, the normal activity to avoid, a reference rule

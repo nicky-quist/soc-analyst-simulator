@@ -186,7 +186,8 @@ describe('the core loop on a real dealt case', () => {
     expect(screen.queryByRole('option', { name: 'Escalate to Tier 2 Analyst' })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Skip to debrief/ }));
-    expect(await screen.findByText(/Scope · 6\/6 found/)).toBeTruthy();
+    const n = incident.truth.scope.length;
+    expect(await screen.findByText(new RegExp(`Scope · ${n}/${n} found`))).toBeTruthy();
     expect(screen.getByText(/First event:/)).toBeTruthy();
     const saved = JSON.parse(window.localStorage.getItem(SHIFT_KEY));
     expect(saved.escalations).toEqual([{ id: incident.id, preview: true }]);
