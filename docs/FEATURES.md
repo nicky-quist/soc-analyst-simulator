@@ -2,7 +2,7 @@
 
 A tour of everything in the console. For the short version, see the [README](../README.md).
 
-## The eleven sections
+## The ten sections
 
 The side rail is grouped the way an analyst uses it: the shift and its practice modes, where you stand, and reference.
 
@@ -13,14 +13,13 @@ The side rail is grouped the way an analyst uses it: the shift and its practice 
 | **Alert triage** | Paste any alert or log line and get a first-pass read: format, severity, ATT&CK, indicators, next step |
 | **Fast triage** | Twenty noise-heavy alert cards against a 12-minute clock: close, send to Tier 2, or page IR, with no feedback until the run ends |
 | **Tier 2 desk** | Escalations from Tier 1, with their handoff notes. Pick one up and it joins your queue with two extra graded tabs, Scope and Timeline |
-| **Career path** | Trainee to Tier 2 the way a real SOC promotes: what each tier does on the job, which part of the console trains each skill, and what gets you hired |
 | **Your progress** | Your record across shifts, your career rank, and what the next shift will practice |
 | **Leaderboard** | Three separate boards, Blue Team, Fast Triage and Secrets, ranking you against the fictional SEA SOC roster |
 | **Company** | Coastal Trust Bank: profile, crown jewels, departments, sites, regulations, the staff directory, the asset inventory, the network map, runbooks, who to call, tools and vendors |
 | **Security org** | The org chart as a Teams-style contact grid — who's online, their role, and a live presence status derived from real shift state |
 | **Settings** | Configure the AI Coach (local Ollama or your own cloud key) without needing to close a case first |
 
-Each tab has its own URL (`#dashboard`, `#queue`, `#triage`, `#fasttriage`, `#tier2`, `#career`, `#progress`, `#leaderboard`, `#company`, `#team`, `#settings`), so a link can open straight onto one.
+Each tab has its own URL (`#dashboard`, `#queue`, `#triage`, `#fasttriage`, `#tier2`, `#progress`, `#leaderboard`, `#company`, `#team`, `#settings`), so a link can open straight onto one.
 
 ## The console (the Alert queue and Dashboard in depth)
 

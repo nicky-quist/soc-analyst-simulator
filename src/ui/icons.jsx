@@ -27,10 +27,6 @@ export const IconLayers = (p) => (
   <Svg {...p}><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /><path d="M3 17.5l9 5 9-5" /></Svg>
 );
 
-export const IconRoute = (p) => (
-  <Svg {...p}><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" /></Svg>
-);
-
 export const IconShield = (p) => (
   <Svg {...p}><path d="M12 3l7 3.2v5.3c0 4.7-3 8.7-7 9.5-4-.8-7-4.8-7-9.5V6.2L12 3z" /></Svg>
 );

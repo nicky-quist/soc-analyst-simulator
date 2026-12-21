@@ -128,7 +128,6 @@ function PathStrip({ career, firstOpen, onOpenAlert, onGo }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {firstOpen !== -1 && <Button variant="primary" onClick={() => onOpenAlert(firstOpen)}>Work the next alert</Button>}
           <Button onClick={() => onGo('tier2')}>Tier 2 desk</Button>
-          <Button variant="ghost" onClick={() => onGo('career')}>Career path</Button>
         </div>
       </div>
     </Card>

@@ -46,7 +46,6 @@ const ShiftReportCard = lazy(() => import('./components/ShiftReportCard.jsx'));
 const TeamTab = lazy(() => import('./components/TeamTab.jsx'));
 const CompanyView = lazy(() => import('./components/CompanyView.jsx'));
 const Tier2Desk = lazy(() => import('./components/Tier2Desk.jsx'));
-const CareerPath = lazy(() => import('./components/CareerPath.jsx'));
 const TriageView = lazy(() => import('./components/TriageView.jsx'));
 
 // Announce a secret if one matched
@@ -593,11 +592,6 @@ export default function SOCAnalystSim() {
         </Page>
       )}
 
-      {shift.view === 'career' && (
-        <Page width={1100}>
-          <CareerPath career={career} progress={progress} onGo={setView} />
-        </Page>
-      )}
 
       {shift.view === 'company' && (
         <Page width={1200}>

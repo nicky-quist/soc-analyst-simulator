@@ -74,7 +74,7 @@ describe('the console shell', () => {
     expect(labels).toEqual([
       'Dashboard', 'Alert queue',
       'Alert triage', 'Fast triage', 'Tier 2 desk',
-      'Career path', 'Your progress', 'Leaderboard',
+      'Your progress', 'Leaderboard',
       'Company', 'Security org', 'Settings',
     ]);
     // A divider between each group.

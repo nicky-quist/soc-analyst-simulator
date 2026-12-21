@@ -55,13 +55,12 @@ src/
   SOCAnalystSim.jsx  the app: owns the shift state and the handlers, and hands everything else props
   app/
     storage.js       the saved shift and progress, opening a shift, starting a case clock (no React)
-    nav.js           the eleven sections in their three groups: one list drives the rail, the #hash routing and the tests
+    nav.js           the ten sections in their three groups: one list drives the rail, the #hash routing and the tests
     appCss.js        layout, breakpoints, focus rings, reduced motion, the print layout
   data/
     scenarios/       one file per alert: datasets, searches, intel, actions, ground truth
     incidents/       the Tier 2 incidents: the same shape, plus a handoff, scope candidates and timeline events
     company/         Coastal Trust Bank: profile, sites, departments, network, directory, assets, runbooks
-    careerPath       what each tier does on a real SOC floor, and where the console trains it
     techniques       55-technique ATT&CK catalog for the picker
     estate           shift-wide dashboard data, seeded per shift: volume, funnel, sources, coverage, feed
     fasttriage       the 36-card Fast triage pool, with ground truth and the deciding detail for each

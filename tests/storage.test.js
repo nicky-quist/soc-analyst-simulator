@@ -36,7 +36,7 @@ test('every section appears exactly once, in three groups, in the order the rail
   assert.equal(new Set(VIEWS).size, VIEWS.length);
   assert.deepEqual(VIEWS, [
     'dashboard', 'queue', 'triage', 'fasttriage', 'tier2',
-    'career', 'progress', 'leaderboard',
+    'progress', 'leaderboard',
     'company', 'team', 'settings',
   ]);
   for (const group of NAV_GROUPS) {

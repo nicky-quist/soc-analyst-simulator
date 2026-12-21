@@ -9,7 +9,6 @@ export const NAV_GROUPS = [
     { id: 'tier2', label: 'Tier 2 desk' },
   ],
   [
-    { id: 'career', label: 'Career path' },
     { id: 'progress', label: 'Your progress' },
     { id: 'leaderboard', label: 'Leaderboard' },
   ],
