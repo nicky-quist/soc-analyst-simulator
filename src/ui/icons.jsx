@@ -19,6 +19,18 @@ function Svg({ size = 16, strokeWidth = 2, children, style, ...rest }) {
   );
 }
 
+export const IconBuilding = (p) => (
+  <Svg {...p}><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16" /><path d="M15 9h4a1 1 0 0 1 1 1v11" /><path d="M3 21h18" /><path d="M8 8h3M8 12h3M8 16h3" /></Svg>
+);
+
+export const IconLayers = (p) => (
+  <Svg {...p}><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /><path d="M3 17.5l9 5 9-5" /></Svg>
+);
+
+export const IconRoute = (p) => (
+  <Svg {...p}><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" /></Svg>
+);
+
 export const IconShield = (p) => (
   <Svg {...p}><path d="M12 3l7 3.2v5.3c0 4.7-3 8.7-7 9.5-4-.8-7-4.8-7-9.5V6.2L12 3z" /></Svg>
 );
@@ -220,15 +232,6 @@ export const IconStopwatch = (p) => (
     <path d="M9.6 3h4.8M12 3v3.5" />
     <path d="M12 13.5l3-3" />
     <path d="M18.6 6.6l1.3-1.3" />
-  </Svg>
-);
-
-// Red Ops
-export const IconCrosshair = (p) => (
-  <Svg {...p}>
-    <circle cx="12" cy="12" r="6.5" />
-    <path d="M12 2.5V7M12 17v4.5M2.5 12H7M17 12h4.5" />
-    <circle cx="12" cy="12" r="0.7" fill="currentColor" />
   </Svg>
 );
 

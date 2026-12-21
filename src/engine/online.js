@@ -3,10 +3,9 @@
 // Pure, so it is testable without a network.
 
 import {
-  COMPARE, blueStanding, fastStanding, gradeOf, rankEntries, redStanding,
+  COMPARE, blueStanding, fastStanding, gradeOf, rankEntries,
 } from './leaderboard.js';
 import { CAREER_RANKS } from './progress.js';
-import { RED_RANKS } from './redProgress.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const whole = (n, hi) => clamp(Math.round(Number(n) || 0), 0, hi);
@@ -18,18 +17,13 @@ const optional = (n, hi, digits = 0) => {
 };
 
 // What gets uploaded: standings only, never case text or raw history.
-export function standingPayload({ progress, redProgress, found, fastRuns, library, operationIds }) {
+export function standingPayload({ progress, found, fastRuns, library }) {
   const blue = blueStanding(progress, library);
-  const red = redStanding(redProgress, operationIds);
   const fast = fastStanding(fastRuns);
   return {
     blue_rank: whole(blue.rankIndex, 2),
     blue_cleared: whole(blue.cleared, 100),
     blue_avg: optional(blue.avg, 100, 1),
-    red_rank: whole(red.rankIndex, 2),
-    red_cleared: whole(red.cleared, 100),
-    red_ghosts: whole(red.ghosts, 1000),
-    red_best: optional(red.best, 100),
     fast_best: optional(fast.best, 100),
     fast_avg_seconds: optional(fast.avgSeconds, 3600, 1),
     fast_runs: whole(fast.runs, 1000),
@@ -58,14 +52,6 @@ export function onlineEntries(rows) {
       rankLabel: CAREER_RANKS[r.blue_rank]?.label ?? CAREER_RANKS[0].label,
       cleared: r.blue_cleared,
       avg: num(r.blue_avg),
-    })),
-    red: rows.map((r) => ({
-      ...base(r),
-      rankIndex: r.red_rank,
-      rankLabel: RED_RANKS[r.red_rank]?.label ?? RED_RANKS[0].label,
-      cleared: r.red_cleared,
-      ghosts: r.red_ghosts,
-      best: num(r.red_best),
     })),
     // Players who have never run Fast Triage are left off its board.
     fast: rows.filter((r) => r.fast_best !== null).map((r) => ({

@@ -9,6 +9,18 @@ export const SCORE_WEIGHTS = {
   response: 15,
 };
 
+// Tier 2 incidents: less for the call, more for scoping and the timeline
+export const TIER2_WEIGHTS = {
+  classification: 10,
+  escalation: 10,
+  severity: 5,
+  mitre: 5,
+  report: 20,
+  response: 15,
+  scope: 20,
+  timeline: 15,
+};
+
 export const SEVERITY_ORDER = ['INFORMATIONAL', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
 const ESCALATION_RANK = {
@@ -153,6 +165,50 @@ export function evaluateResponse(scenario, caseFile = {}) {
   };
 }
 
+// Scope grade: what the evidence says was touched, and nothing it doesn't
+export function evaluateScope(scenario, selected = []) {
+  const truth = scenario.truth.scope || [];
+  const candidates = scenario.scope?.candidates || [];
+  const label = (id) => candidates.find((c) => c.id === id)?.label || id;
+  const picked = new Set(selected);
+  const hits = truth.filter((id) => picked.has(id));
+  const wrong = [...picked].filter((id) => !truth.includes(id));
+  const credit = truth.length ? Math.max(0, Math.min(1, (hits.length - 0.5 * wrong.length) / truth.length)) : 1;
+  return {
+    credit,
+    correctCount: hits.length,
+    total: truth.length,
+    missed: truth.filter((id) => !picked.has(id)).map(label),
+    wrong: wrong.map(label),
+  };
+}
+
+// Timeline grade: pairs in the right order, scaled so a random order earns about nothing
+export function evaluateTimeline(scenario, order = []) {
+  const truth = scenario.truth.timeline || [];
+  const events = scenario.timeline?.events || [];
+  const text = (id) => events.find((e) => e.id === id)?.text || id;
+  const pos = new Map((order || []).map((id, i) => [id, i]));
+  let pairs = 0;
+  let right = 0;
+  for (let i = 0; i < truth.length; i += 1) {
+    for (let j = i + 1; j < truth.length; j += 1) {
+      pairs += 1;
+      if (pos.has(truth[i]) && pos.has(truth[j]) && pos.get(truth[i]) < pos.get(truth[j])) right += 1;
+    }
+  }
+  const concordance = pairs ? right / pairs : 1;
+  const credit = Math.max(0, 2 * concordance - 1);
+  const firstCorrect = !!truth.length && order?.[0] === truth[0];
+  return {
+    credit,
+    concordance,
+    firstCorrect,
+    first: text(truth[0]),
+    misplaced: truth.filter((id, i) => order?.[i] !== id).map(text),
+  };
+}
+
 export function scoreCase(scenario, submission, caseFile = {}) {
   const { truth } = scenario;
   const combinedText = `${submission.summary || ''} ${submission.remediation || ''}`;
@@ -170,13 +226,19 @@ export function scoreCase(scenario, submission, caseFile = {}) {
   const investigation = evaluateInvestigation(scenario, caseFile);
   const response = evaluateResponse(scenario, caseFile);
 
+  const tier2 = scenario.tier === 2;
+  const W = tier2 ? TIER2_WEIGHTS : SCORE_WEIGHTS;
+  const scope = tier2 ? evaluateScope(scenario, caseFile.scope) : null;
+  const timeline = tier2 ? evaluateTimeline(scenario, caseFile.timelineOrder) : null;
+
   const overallScore = Math.round(
-    (classificationCorrect ? SCORE_WEIGHTS.classification : 0) +
-    (escalationCorrect ? SCORE_WEIGHTS.escalation : 0) +
-    severity.credit * SCORE_WEIGHTS.severity +
-    (mitreCorrect ? SCORE_WEIGHTS.mitre : 0) +
-    rubricScore * SCORE_WEIGHTS.report +
-    response.credit * SCORE_WEIGHTS.response
+    (classificationCorrect ? W.classification : 0) +
+    (escalationCorrect ? W.escalation : 0) +
+    severity.credit * W.severity +
+    (mitreCorrect ? W.mitre : 0) +
+    rubricScore * W.report +
+    response.credit * W.response +
+    (tier2 ? scope.credit * W.scope + timeline.credit * W.timeline : 0)
   );
 
   return {
@@ -192,6 +254,8 @@ export function scoreCase(scenario, submission, caseFile = {}) {
     scorableCount: scorable.length,
     investigation,
     response,
+    scope,
+    timeline,
     assisted: !!caseFile.assisted,
     elapsedMs: caseFile.elapsedMs ?? null,
     withinResponseTarget:

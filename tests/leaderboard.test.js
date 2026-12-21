@@ -5,17 +5,13 @@ import assert from 'node:assert/strict';
 
 import { EGGS } from '../src/data/easterEggs.js';
 import { ROSTER } from '../src/data/leaderboard.js';
-import { RED_OPS } from '../src/data/redops.js';
 import { SCENARIOS } from '../src/data/scenarios/index.js';
 import { PROMOTION_SCORE_BAR, SKILLS, advanceCheckpoint, emptyProgress } from '../src/engine/progress.js';
-import { advanceRedCheckpoint, emptyRedProgress, resetRedProgress } from '../src/engine/redProgress.js';
 import { buildBoards, fastStanding, rankEntries, standingText } from '../src/engine/leaderboard.js';
 
-const IDS = Object.keys(RED_OPS);
-
-function boardsFor({ progress = emptyProgress(), redProgress = emptyRedProgress(), found = [], fastRuns = [] } = {}) {
+function boardsFor({ progress = emptyProgress(), found = [], fastRuns = [] } = {}) {
   return buildBoards({
-    progress, redProgress, found, fastRuns, library: SCENARIOS, operationIds: IDS, secretsTotal: EGGS.length,
+    progress, found, fastRuns, library: SCENARIOS, secretsTotal: EGGS.length,
   });
 }
 
@@ -29,21 +25,12 @@ function historyAt(score) {
   }));
 }
 
-function perfectRed() {
-  const history = [];
-  for (let n = 0; n < 2; n += 1) {
-    for (const operationId of IDS) history.push({ operationId, at: n, outcome: 'complete', score: 64, caught: 0, moves: 4, dwellDays: 0, ghost: true });
-  }
-  return advanceRedCheckpoint({ history, checkpointRankIndex: 0 }, IDS);
-}
-
 test('the roster is well-formed and has fixed, distinct people', () => {
   assert.ok(ROSTER.length >= 8);
   assert.equal(new Set(ROSTER.map((p) => p.id)).size, ROSTER.length);
   for (const p of ROSTER) {
     assert.ok(p.name && p.role, p.id);
     assert.ok([0, 1, 2].includes(p.blue.rankIndex), p.id);
-    assert.ok([0, 1, 2].includes(p.red.rankIndex), p.id);
     assert.ok(Number.isInteger(p.secrets) && p.secrets >= 0, p.id);
   }
 });
@@ -55,22 +42,16 @@ test('roster standings stay true as the library grows', () => {
     if (row.rankIndex === 2) assert.equal(row.cleared, SCENARIOS.length, 'senior means every case type cleared');
     if (row.rankIndex === 1) assert.ok(row.cleared < SCENARIOS.length, 'a Tier 1 has not cleared them all');
   }
-  const r = boardsFor().red;
-  for (const row of r.filter((x) => !x.isYou)) {
-    assert.ok(row.cleared <= IDS.length, row.id);
-    if (row.rankIndex === 2) assert.equal(row.cleared, IDS.length);
-  }
   for (const row of boardsFor().secrets) assert.ok(row.count <= EGGS.length, row.id);
 });
 
 test('each board lists the whole roster plus you, exactly once', () => {
   const boards = boardsFor();
-  for (const key of ['blue', 'red', 'fast', 'secrets']) {
+  for (const key of ['blue', 'fast', 'secrets']) {
     assert.equal(boards[key].length, ROSTER.length + 1, key);
     assert.equal(boards[key].filter((r) => r.isYou).length, 1, key);
   }
   assert.equal(boards.totals.blue, SCENARIOS.length);
-  assert.equal(boards.totals.red, IDS.length);
   assert.equal(boards.totals.secrets, EGGS.length);
 });
 
@@ -88,27 +69,24 @@ test('ranking shares a rank on ties, skips the next, and lists you first among e
 
 test('a brand-new player is on every board, and not near the top of any', () => {
   const boards = boardsFor();
-  for (const key of ['blue', 'red', 'fast', 'secrets']) {
+  for (const key of ['blue', 'fast', 'secrets']) {
     assert.ok(you(boards[key]).rank > 1, `${key}: a new player should not lead`);
   }
   assert.equal(you(boards.secrets).count, 0);
   assert.equal(you(boards.blue).rankLabel, 'Trainee');
-  assert.equal(you(boards.red).rankLabel, 'Recruit');
 });
 
 test('a perfect player takes first place on every board', () => {
   const progress = advanceCheckpoint({ ...emptyProgress(), history: historyAt(100) }, SCENARIOS);
   const boards = boardsFor({
     progress,
-    redProgress: perfectRed(),
     found: EGGS.map((e) => e.id),
     fastRuns: [{ at: 1, score: 100, grade: 'A', correct: 20, total: 20, closedLive: 0, avgSeconds: 12 }],
   });
-  for (const key of ['blue', 'red', 'fast', 'secrets']) {
+  for (const key of ['blue', 'fast', 'secrets']) {
     assert.equal(you(boards[key]).rank, 1, `${key}: the top is reachable`);
   }
   assert.equal(you(boards.blue).cleared, SCENARIOS.length);
-  assert.equal(you(boards.red).cleared, IDS.length);
 });
 
 test('your blue standing is read from history: cleared types and average best score', () => {
@@ -121,13 +99,6 @@ test('your blue standing is read from history: cleared types and average best sc
 });
 
 test('Reset everything keeps ranks but clears the record behind them', () => {
-  const earned = perfectRed();
-  const reset = resetRedProgress(earned);
-  const row = you(boardsFor({ redProgress: reset }).red);
-  assert.equal(row.rankLabel, 'Senior Operator — Team Lead ready', 'the rank is a checkpoint');
-  assert.equal(row.cleared, 0);
-  assert.equal(row.ghosts, 0);
-
   const blueEarned = advanceCheckpoint({ ...emptyProgress(), history: historyAt(100) }, SCENARIOS);
   const blueReset = { ...emptyProgress(), checkpointRankIndex: blueEarned.checkpointRankIndex };
   const blue = you(boardsFor({ progress: blueReset }).blue);
@@ -140,14 +111,13 @@ test('the secrets board follows the found list and Reset everything does not tou
   const row = you(boardsFor({ found }).secrets);
   assert.equal(row.count, 7);
   // Resets keep the found count
-  const afterReset = you(boardsFor({ found, progress: emptyProgress(), redProgress: emptyRedProgress() }).secrets);
+  const afterReset = you(boardsFor({ found, progress: emptyProgress() }).secrets);
   assert.equal(afterReset.count, 7);
 });
 
-test('the copied standing names all three boards and the live link', () => {
+test('the copied standing names every board and the live link', () => {
   const text = standingText(boardsFor({ found: EGGS.slice(0, 3).map((e) => e.id) }));
   assert.match(text, /Blue: Trainee, #\d+ of 11/);
-  assert.match(text, /Red: Recruit, #\d+ of 11/);
   assert.match(text, new RegExp(`Secrets: 3 of ${EGGS.length}, #\\d+ of 11`));
   assert.match(text, /Fast Triage: no runs yet, #\d+ of 11/);
   const withRun = standingText(boardsFor({ fastRuns: [{ score: 88, grade: 'B', avgSeconds: 20 }] }));
@@ -170,13 +140,6 @@ test('analyst-judgment boards put the most experienced analysts first', () => {
   assert.deepEqual(order(boards.fast), expected, 'Fast Triage');
 });
 
-test('the Red Team board puts adversary-savvy roles first', () => {
-  assert.deepEqual(order(boardsFor().red), [
-    'marcus-bell', 'marcus-ibe', 'jordan-reyes', 'tom-alvarez', 'priya-anand',
-    'dev-malhotra', 'kenji-watanabe', 'sarah-okafor', 'aisha-rahman', 'david-reyes',
-  ]);
-});
-
 test('the Secrets board favors the engineers who poke at tools', () => {
   assert.deepEqual(order(boardsFor().secrets), [
     'marcus-ibe', 'jordan-reyes', 'dev-malhotra', 'marcus-bell', 'tom-alvarez',
@@ -188,7 +151,7 @@ test('on every board the technical security roles outrank the business roles, an
   const security = ['jordan-reyes', 'priya-anand', 'marcus-bell', 'marcus-ibe', 'tom-alvarez'];
   const business = ['aisha-rahman', 'david-reyes'];
   const boards = boardsFor();
-  for (const key of ['blue', 'red', 'fast', 'secrets']) {
+  for (const key of ['blue', 'fast', 'secrets']) {
     const ids = order(boards[key]);
     for (const a of security) {
       for (const b of business) assert.ok(ids.indexOf(a) < ids.indexOf(b), `${key}: ${a} should outrank ${b}`);

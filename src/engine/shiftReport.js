@@ -123,7 +123,6 @@ export function standingFromBoards(boards) {
   };
   return {
     blue: pick(boards.blue, (y) => y.rankLabel),
-    red: pick(boards.red, (y) => y.rankLabel),
     fast: pick(boards.fast, (y) => (y.best === null ? 'No runs yet' : `Best ${y.best}`)),
     secrets: pick(boards.secrets, (y) => `${y.count} of ${boards.totals.secrets} found`),
   };
@@ -167,7 +166,6 @@ export function formatReportText(report) {
     const s = report.standing;
     lines.push('', 'Standing',
       `Blue: ${s.blue.label}, #${s.blue.rank} of ${s.blue.of}`,
-      `Red: ${s.red.label}, #${s.red.rank} of ${s.red.of}`,
       `Fast Triage: ${s.fast.label}, #${s.fast.rank} of ${s.fast.of}`,
       `Secrets: ${s.secrets.label}, #${s.secrets.rank} of ${s.secrets.of}`);
   }

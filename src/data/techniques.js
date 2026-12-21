@@ -44,6 +44,7 @@ export const TECHNIQUES = [
   { id: 'T1560.001', name: 'Archive Collected Data: Archive via Utility', tactic: 'Collection' },
   { id: 'T1566', name: 'Phishing', tactic: 'Initial Access' },
   { id: 'T1566.002', name: 'Phishing: Spearphishing Link', tactic: 'Initial Access' },
+  { id: 'T1537', name: 'Transfer Data to Cloud Account', tactic: 'Exfiltration' },
   { id: 'T1567.002', name: 'Exfiltration to Cloud Storage', tactic: 'Exfiltration' },
   { id: 'T1578.001', name: 'Modify Cloud Compute Infrastructure: Create Snapshot', tactic: 'Defense Evasion' },
   { id: 'T1580', name: 'Cloud Infrastructure Discovery', tactic: 'Discovery' },

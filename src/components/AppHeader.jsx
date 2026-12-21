@@ -7,7 +7,7 @@ import { Badge } from '../ui/primitives.jsx';
 import { useNow } from '../ui/useNow.js';
 import { IconUser } from '../ui/icons.jsx';
 
-export default function AppHeader({ blueRank, redRank, shiftWindow, openCount, closedCount, avgScore, queue, cases }) {
+export default function AppHeader({ blueRank, shiftWindow, openCount, closedCount, avgScore, queue, cases }) {
   const now = useNow();
   const slaBreaches = queue.filter((s) => slaState(s, cases[s.id], now).breached).length;
   return (
@@ -48,8 +48,7 @@ export default function AppHeader({ blueRank, redRank, shiftWindow, openCount, c
             </div>
             <div style={{ lineHeight: 1.25 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: C.text }}>{COMPANY.analyst.name}</div>
-              <div style={{ fontSize: 10.5, color: C.textMuted }}>Blue: {blueRank}</div>
-              <div style={{ fontSize: 10.5, color: C.textMuted }}>Red: {redRank}</div>
+              <div style={{ fontSize: 10.5, color: C.textMuted }}>{blueRank}</div>
             </div>
           </div>
         </div>

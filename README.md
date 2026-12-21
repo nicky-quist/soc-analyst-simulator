@@ -5,7 +5,7 @@
 [![CI](https://github.com/nicky-quist/soc-analyst-simulator/actions/workflows/deploy.yml/badge.svg)](https://github.com/nicky-quist/soc-analyst-simulator/actions/workflows/deploy.yml)
 &nbsp; **[Live demo →](https://nicky-quist.github.io/soc-analyst-simulator/)**
 
-![A tour of the console: dashboard, the alert queue, a search, a wrong response and the reply, the debrief, Red Ops, Fast Triage, the leaderboards and the shift report](docs/img/tour.gif)
+![A tour of the console: dashboard, the alert queue, a search, a wrong response and the reply, the debrief, the detection lab, the Tier 2 desk, the company directory, Fast Triage, the leaderboards and the shift report](docs/img/tour.gif)
 
 ## Why it exists
 
@@ -19,25 +19,32 @@ So this is built so those things can happen to you.
 2. On **Investigate**, take a value from the alert (a host, an IP) and search it, like `index=edr <host>`. The console defaults to a 15-minute window, on purpose: widen it if you get "0 events".
 3. On **Respond**, take an action. Nothing says which are right, and some make it worse. The person it affects answers back.
 4. On **Report**, classify it, judge the severity, pick an ATT&CK technique, decide who it goes to, and write it up. Submit to be graded, with the answer explained.
-5. Then try **Red Ops** (play the attacker while the SOC reacts to every move), **Fast triage** (twenty alerts against the clock) and the **Leaderboard**.
+5. Then try **Fast triage** (twenty alerts against the clock), preview a **Tier 2 desk** incident, and look around **Company**, the bank you're defending.
 
 Short on time? **Skip to debrief** on any case shows a fully graded example.
 
 ## What makes it different
 
 - **You find the evidence.** Nothing is clickable. You type the search, choose the index and widen the window. A mistyped octet, the wrong index and the default time range each return "0 events" with a specific, different diagnosis.
-- **Response actions can hurt.** There are 141 of them across the library and 59 are mistakes: rebooting a compromised host, isolating your own scanner, deleting the evidence, blackholing your own origin. The people affected reply in character, and a harmful action fails the case whatever the report says.
+- **Response actions can hurt.** There are 165 of them across the library and 69 are mistakes: rebooting a compromised host, isolating your own scanner, deleting the evidence, blackholing your own origin. The people affected reply in character, and a harmful action fails the case whatever the report says.
+- **Tier 1, then Tier 2.** The career path follows a real SOC: Trainee, Tier 1 Analyst, Senior Analyst, then Tier 2 Analyst. The Tier 2 desk hands you escalations from Tier 1 with their handoff notes. You scope the whole incident (what was touched, what survived Tier 1's fix, what was tried and refused), rebuild the timeline from the evidence, and decide what IR, Legal and Privacy need. Scoping and the timeline are graded alongside the report.
+- **A company worth defending.** Coastal Trust Bank has 3,900 staff across HQ, an operations center, two data centers, AWS and 74 branches. It has a staff directory, an asset inventory with owners and criticality tiers, a network map, crown jewels, vendors, the regulations it answers to, an escalation matrix and runbooks split by tier. Look up any host or user from inside a case, the way an analyst checks the CMDB.
+- **Then write the detection.** Every closed case opens a detection lab: write the rule that would have caught it, over the case's events plus a day of normal activity in the same sources. It's graded on what it catches and what it falsely flags, and the obvious first rule never passes.
 - **Grading you can audit.** It's rubric-based and deterministic, with no LLM in the loop. A test builds a textbook-perfect report for every scenario and requires exactly 100, which catches any rubric point that has quietly become unreachable.
-- **Both sides of the table, and a career.** Nineteen Blue Team scenarios, six Red Ops operations you play from the attacker's chair, a timed volume-triage mode, ranks you earn by breadth and not by volume, and four leaderboards against a fictional SOC roster.
+- **A career, not a quiz.** Nineteen Tier 1 scenarios, three Tier 2 incidents, a timed volume-triage mode, ranks you earn by breadth and not by volume, and three leaderboards against a fictional SOC roster.
 
 ## A look around
 
 | | |
 |---|---|
-| ![The console answering a wrong response: the result, and the IR lead's reaction](docs/img/respond-harm.png) | ![Red Ops: the SOC's alertness, the detection line and the console beside the move](docs/img/redops.png) |
-| **Respond.** A destructive action is recorded, and the IR lead says what it cost. | **Red Ops.** Each move is caught or slips past, and the SOC gets louder. |
+| ![The console answering a wrong response: the result, and the IR lead's reaction](docs/img/respond-harm.png) | ![The debrief: the score, the rubric, and what was missed](docs/img/debrief.png) |
+| **Respond.** A destructive action is recorded, and the IR lead says what it cost. | **Debrief.** Every rubric point, and the answer explained. |
 | ![The end-of-shift report card](docs/img/shift-report.png) | ![The leaderboard, ranked against the SEA SOC roster](docs/img/leaderboard.png) |
-| **Shift report.** How the shift actually went, printable. | **Leaderboards.** Blue, Red, Fast Triage and secrets. |
+| **Shift report.** How the shift actually went, printable. | **Leaderboards.** Blue, Fast Triage and secrets. |
+| ![The detection lab: a rule over the case's events, graded on what it catches and what it falsely flags](docs/img/detection-lab.png) | ![The Tier 2 desk: scoping an escalated incident](docs/img/tier2-scope.png) |
+| **Detection lab.** Write the rule, then see what it caught and what it got wrong. | **Tier 2.** Scope what Tier 1 escalated, then rebuild the timeline. |
+| ![The Company section: Coastal Trust Bank's profile and crown jewels](docs/img/company.png) | |
+| **Company.** The bank you defend, and everything an analyst looks up. | |
 
 It also works on a phone (checked at 375px wide and on a short landscape screen) and from the keyboard (a skip link, arrow-key tabs, and dialogs that hold focus):
 
@@ -45,14 +52,14 @@ It also works on a phone (checked at 375px wide and on a short landscape screen)
 
 ## By the numbers
 
-19 scenarios · 35 searchable data sources · 90 searches over 350 events · 141 response actions · 6 Red Ops operations · 36 Fast Triage cards · 20 hidden secrets · 400 automated tests
+19 scenarios + 3 Tier 2 incidents · 37 searchable data sources · 107 searches over 407 events · 165 response actions · 64 people and 55 assets in the company directory · 36 Fast Triage cards · 19 detection labs · 16 hidden secrets · 404 automated tests
 
 ## Run it
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm run test:all     # 386 engine tests (Node) and 14 UI smoke tests (jsdom)
+npm run test:all     # 389 engine tests (Node) and 15 UI smoke tests (jsdom)
 ```
 
 React 19 and Vite. The console, grading and progress all run in your browser and work offline; the only network use is the optional Online leaderboard, which signs in with GitHub and stores standings in Supabase (its client loads only when you open that board). CI runs lint, both test suites, the build and the deploy on every push.

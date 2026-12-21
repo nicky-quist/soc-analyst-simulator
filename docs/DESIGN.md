@@ -39,7 +39,7 @@ The focus is decided when a shift is dealt and stored with it. The queue is re-d
 - **Some report points are graded on what you didn't write.** The false-positive scenario checks you never recommended blocking your own scanner; the insider scenario checks you didn't state theft as established fact. Negation and hedging pass — "do not block this host" and "potential data theft pending review" are correct analyst writing; "the employee stole records" is the thing being caught.
 - **Personas are rule-based**, driven by harm caused, escalation direction, investigation coverage and severity distance rather than per-scenario scripts, so they generalize when scenarios are added. Stakeholder reactions to harmful actions live with the action itself, which is what lets a damaging click answer back immediately instead of at grading time.
 - **ATT&CK is kept because analysts really use it** — SIEM detections ship with technique IDs and case tools ask for one on every incident. It's a picker over plausible candidates rather than free text, since choosing between neighboring techniques is the actual difficulty.
-- **Roadmap**: extending cosmetic-identifier randomization's `variables` pattern to a couple of remaining edge cases (the C2 address baked into `malicious-powershell-precursor`'s base64 blob, a linked derived string in `mfa-push-fatigue`); Red Ops for more of the scenarios (the cloud and availability cases now have one each; the identity and insider cases are next); an async, share-code two-player mode for Red Ops; more scenario categories (next would be OT/ICS); and a live-telemetry mode fed by an isolated VM lab (see [`LAB_SETUP.md`](../LAB_SETUP.md)) instead of static data.
+- **Roadmap**: extending cosmetic-identifier randomization's `variables` pattern to a couple of remaining edge cases (the C2 address baked into `malicious-powershell-precursor`'s base64 blob, a linked derived string in `mfa-push-fatigue`); more scenario categories (next would be OT/ICS); and a live-telemetry mode fed by an isolated VM lab (see [`LAB_SETUP.md`](../LAB_SETUP.md)) instead of static data.
 
 ## Tech
 
@@ -55,22 +55,27 @@ src/
   SOCAnalystSim.jsx  the app: owns the shift state and the handlers, and hands everything else props
   app/
     storage.js       the saved shift and progress, opening a shift, starting a case clock (no React)
-    nav.js           the nine sections in their four groups: one list drives the rail, the #hash routing and the tests
+    nav.js           the eleven sections in their three groups: one list drives the rail, the #hash routing and the tests
     appCss.js        layout, breakpoints, focus rings, reduced motion, the print layout
   data/
     scenarios/       one file per alert: datasets, searches, intel, actions, ground truth
-    techniques       51-technique ATT&CK catalog for the picker
+    incidents/       the Tier 2 incidents: the same shape, plus a handoff, scope candidates and timeline events
+    company/         Coastal Trust Bank: profile, sites, departments, network, directory, assets, runbooks
+    careerPath       what each tier does on a real SOC floor, and where the console trains it
+    techniques       54-technique ATT&CK catalog for the picker
     estate           shift-wide dashboard data, seeded per shift: volume, funnel, sources, coverage, feed
     fasttriage       the 36-card Fast triage pool, with ground truth and the deciding detail for each
-    redops, easterEggs, leaderboard, triage-samples
+    detectionLab     one rule-writing exercise per scenario: what to catch, the normal activity to avoid, a reference rule
+    easterEggs, leaderboard, triage-samples
   engine/            everything that decides something, all pure: query parser and executor, intel lookup,
                      scoring, personas, case state, the shift deal, cross-shift progress and the adaptive focus,
-                     Red Ops runs and career, Fast triage, the leaderboards, the shift report, secrets
+                     Fast triage, the leaderboards, the shift report, secrets, the detection rule language and its grader,
+                     company lookups (CMDB, directory, CIDR segments), Tier 2 helpers
     triage/          the Triage tab's rule engine: format detection, analysis, input validation
   components/        AppRail, AppHeader, CaseWorkspace, the dashboard, one module per case tab, and each view
   ui/                primitives, SVG charts, icons, the dialog focus hook
-tests/               386 tests across 22 files, run by Node's built-in runner (triage/ holds the Triage engine's)
-tests-ui/            14 smoke tests that drive the console in jsdom
+tests/               389 tests across 24 files, run by Node's built-in runner (triage/ holds the Triage engine's)
+tests-ui/            15 smoke tests that drive the console in jsdom
 scripts/             regenerates the README's screenshots and tour clip from the real app
 ```
 
@@ -84,7 +89,7 @@ npm run test:all  # both
 
 CI runs lint, both suites, the build and the deploy on every push to `main`.
 
-**The UI smoke tests** work a real dealt case start to finish the way a person does: they open the queue, run one of the scenario's required searches with the time range widened, take its required actions, fill in and submit the report, and check the Debrief and the header counts. They also check that the work survives a reload, that the shift report previews and copies and closes on Escape, that End shift opens the report and a fresh hand is dealt under it, that the rail draws the sections in the grouped order, that a secret announces once, that a search which is right but too narrow explains itself, that a Red Ops operation plays to the end (quietly to a ghost run, loudly to a burn) and is recorded, that a Fast Triage run reaches a graded review, and that the dashboard marks the current hour and colors the estate feed by severity. The end-to-end cases have a 20-second limit, because they take about four on a healthy machine and the default of five made them fail at random. Each reads the scenario's own ground truth to decide what to do, so the same tests cover whichever alert the console deals. To check they are worth having, two deliberate breakages were tried (a Submit button that does nothing, and two rail entries swapped) and each was caught.
+**The UI smoke tests** work a real dealt case start to finish the way a person does: they open the queue, run one of the scenario's required searches with the time range widened, take its required actions, fill in and submit the report, and check the Debrief and the header counts. They also check that the work survives a reload, that the shift report previews and copies and closes on Escape, that End shift opens the report and a fresh hand is dealt under it, that the rail draws the sections in the grouped order, that a secret announces once, that a search which is right but too narrow explains itself, that a Fast Triage run reaches a graded review, and that the dashboard marks the current hour and colors the estate feed by severity. The end-to-end cases have a 20-second limit, because they take about four on a healthy machine and the default of five made them fail at random. Each reads the scenario's own ground truth to decide what to do, so the same tests cover whichever alert the console deals. To check they are worth having, two deliberate breakages were tried (a Submit button that does nothing, and two rail entries swapped) and each was caught.
 
 The tests that matter most: a textbook-perfect case scores exactly 100 on every scenario (which catches a rubric point that has quietly stopped being reachable), every required search is reachable and every required intel lookup resolves (which catches a scenario whose investigation path has been broken by an edit), every scenario offers at least one way to make things worse, and each search failure mode returns its own distinguishable diagnostic. The deal has its own suite: every hand over hundreds of seeds holds its mix quotas, hands differ from each other but never mid-shift, and every scenario in the library gets dealt eventually. The progress suite checks that the record only counts first, unassisted attempts, that no weakness is named from too few cases, that a focused shift still keeps every quota, that each focus rule lifts its target's chance of being dealt by at least 0.10, and that the unfocused deal still matches its golden file of 900 hands.
 

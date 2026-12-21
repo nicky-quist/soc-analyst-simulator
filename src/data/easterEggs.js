@@ -43,16 +43,6 @@ export const EGGS = [
     message: 'Twenty pages in twelve minutes. IR has muted you. Some of those were benign, and knowing which is the job.',
   },
   {
-    id: 'fastest-burn', kind: 'toast', title: 'Fastest burn on record',
-    from: 'SOC console',
-    message: 'Three moves, three alerts. The SOC did not even need coffee.',
-  },
-  {
-    id: 'ghostwire', kind: 'toast', title: 'Ghostwire would like a word',
-    from: 'Ghostwire',
-    message: 'Every operation, and never seen once. They want to know if you are hiring.',
-  },
-  {
     id: 'hello-world', kind: 'toast', title: 'Hello, World',
     from: 'Decoder',
     message: 'Every analyst\'s first payload. Harmless, and the only base64 string you will ever be relieved to decode.',
@@ -82,16 +72,6 @@ export const EGGS = [
     from: 'Marcus Bell, IR Lead',
     message: 'Twenty for twenty. IR is sending a fruit basket, and asking how you do it.',
   },
-  {
-    id: 'dead-even', kind: 'toast', title: 'Dead even',
-    from: 'SOC console',
-    message: 'Your attack and your defense landed on exactly the same number. Somewhere, a purple team is quietly satisfied.',
-  },
-  {
-    id: 'stage-fright', kind: 'toast', title: 'Stage fright',
-    from: 'Ghostwire',
-    message: 'You aborted before making a single move. The crew waited, and the crew has left.',
-  },
 ];
 
 export const EGG_BY_ID = Object.fromEntries(EGGS.map((e) => [e.id, e]));
@@ -111,14 +91,10 @@ export const EGG_HINTS = {
   flashbang: 'Flip the lights. Quickly, over and over. Someone on the night shift is watching.',
   credits: 'The shield in the corner is more than a logo. Click it like you mean it.',
   wolf: 'In Fast Triage, escalate everything. Every single alert.',
-  'fastest-burn': 'In Red Ops, get caught as quickly as you possibly can.',
-  ghostwire: 'Be a ghost on every Red Ops operation: complete them all without being seen once.',
   'hello-world': 'In the Decoder, paste the first thing every program ever says.',
   'hire-me': 'In the Decoder, tell the author what you are hoping for.',
   'night-owl': 'Work the queue when the rest of the building is dark.',
   'speed-demon': 'Be right and be quick: a correct close with hardly any time on the clock.',
   nap: 'In Fast Triage, do nothing at all and let every clock run out.',
   flawless: 'In Fast Triage, do not miss a single call.',
-  'dead-even': 'Attack an incident in Red Ops, then defend that same incident and match your own score exactly.',
-  'stage-fright': 'Start a Red Ops operation, then walk away before making a move.',
 };

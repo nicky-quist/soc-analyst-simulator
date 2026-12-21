@@ -3,7 +3,7 @@
     python scripts/make-tour-gif.py
 
 Each frame gets a one-line caption, is scaled to a README-friendly width, and is
-held for a couple of seconds, so nine frames make a clip of about twenty seconds.
+held for a couple of seconds, so eleven frames make a clip of about twenty-four seconds.
 Needs Pillow.
 """
 
@@ -26,9 +26,11 @@ STORY = [
     ('investigate', 'Investigate by typing your own searches'),
     ('respond-harm', 'Take a wrong action and the console answers back'),
     ('debrief', 'Get graded, with the answer explained'),
-    ('redops', 'Play the attacker while the SOC reacts to every move'),
+    ('detection-lab', 'Write the rule that would have caught it'),
+    ('tier2-scope', 'Move up to Tier 2: scope what Tier 1 escalated'),
+    ('company', 'Defend a whole bank: people, assets, network, runbooks'),
     ('fast-triage', 'Triage twenty alerts against the clock'),
-    ('leaderboard', 'Climb four boards: Blue, Red, Fast Triage, Secrets'),
+    ('leaderboard', 'Climb three boards: Blue, Fast Triage, Secrets'),
     ('shift-report', 'End the shift with a report card'),
 ]
 

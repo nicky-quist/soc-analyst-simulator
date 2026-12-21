@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { SCENARIOS } from '../data/scenarios/index.js';
+import { INCIDENTS } from '../data/incidents/index.js';
 import {
   MIN_ATTEMPTS, careerStatus, escalationTendency, planFocus, skillSummary, weakestSkill,
 } from '../engine/progress.js';
@@ -35,7 +36,7 @@ export default function ProgressView({ progress, currentFocus, onToggleAdaptive,
   const tendency = useMemo(() => escalationTendency(history), [history]);
   const nextFocus = useMemo(() => planFocus(history, SCENARIOS), [history]);
   const career = useMemo(
-    () => careerStatus(history, SCENARIOS, progress.checkpointRankIndex),
+    () => careerStatus(history, SCENARIOS, progress.checkpointRankIndex, INCIDENTS),
     [history, progress.checkpointRankIndex]
   );
   const [confirmingClear, setConfirmingClear] = useState(false);

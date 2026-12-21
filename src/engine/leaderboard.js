@@ -4,7 +4,6 @@ import { ROSTER, LIVE_URL } from '../data/leaderboard.js';
 import {
   CAREER_RANKS, averageBestScore, careerStatus, clearedCaseTypes,
 } from './progress.js';
-import { RED_RANKS, redStatus } from './redProgress.js';
 
 const desc = (a, b) => (b ?? -1) - (a ?? -1);
 // Smaller is better; no value sorts last.
@@ -12,7 +11,6 @@ const asc = (a, b) => (a ?? Infinity) === (b ?? Infinity) ? 0 : (a ?? Infinity) 
 
 export const COMPARE = {
   blue: (a, b) => desc(a.rankIndex, b.rankIndex) || desc(a.cleared, b.cleared) || desc(a.avg, b.avg),
-  red: (a, b) => desc(a.rankIndex, b.rankIndex) || desc(a.cleared, b.cleared) || desc(a.ghosts, b.ghosts) || desc(a.best, b.best),
   fast: (a, b) => desc(a.best, b.best) || asc(a.avgSeconds, b.avgSeconds),
   secrets: (a, b) => desc(a.count, b.count),
 };
@@ -20,7 +18,6 @@ export const COMPARE = {
 // Sort rule per board
 export const RULES = {
   blue: 'Ranked by career rank, then case types cleared at 80%+, then average best score.',
-  red: 'Ranked by Red Ops rank, then operations cleared, then ghost runs, then best completed score.',
   fast: 'Ranked by best Fast Triage score, then faster average pace per alert.',
   secrets: 'Ranked by how many secrets have been found.',
 };
@@ -55,18 +52,6 @@ export function blueStanding(progress, library) {
   };
 }
 
-export function redStanding(redProgress, operationIds) {
-  const status = redStatus(redProgress.history, operationIds, redProgress.checkpointRankIndex);
-  const scores = Object.values(status.stats.best);
-  return {
-    rankIndex: status.rankIndex,
-    rankLabel: status.rank,
-    cleared: status.stats.cleared,
-    ghosts: status.stats.ghosts,
-    best: scores.length ? Math.max(...scores) : null,
-  };
-}
-
 // ── boards ──
 
 // Fast triage grade bands
@@ -77,31 +62,17 @@ export function gradeOf(score) {
 function rosterBlue(person, total) {
   const { rankIndex, avg } = person.blue;
   // Clamp cleared count
-  const cleared = rankIndex === 2 ? total : Math.min(person.blue.cleared, total - (rankIndex === 1 ? 1 : 0));
+  const cleared = rankIndex >= 2 ? total : Math.min(person.blue.cleared, total - (rankIndex === 1 ? 1 : 0));
   return { rankIndex, rankLabel: CAREER_RANKS[rankIndex].label, cleared, avg };
 }
 
-function rosterRed(person, total) {
-  const { rankIndex, cleared, ghosts, best } = person.red;
-  return {
-    rankIndex, rankLabel: RED_RANKS[rankIndex].label,
-    cleared: cleared === 'all' ? total : Math.min(cleared, total), ghosts, best,
-  };
-}
-
-export function buildBoards({ progress, redProgress, found, library, operationIds, secretsTotal, fastRuns = [] }) {
+export function buildBoards({ progress, found, library, secretsTotal, fastRuns = [] }) {
   const blueTotal = library.length;
-  const redTotal = operationIds.length;
 
   const blue = rankEntries([
     ...ROSTER.map((p) => ({ id: p.id, name: p.name, role: p.role, ...rosterBlue(p, blueTotal) })),
     { id: 'you', name: 'You', role: 'Analyst', isYou: true, ...blueStanding(progress, library) },
   ], COMPARE.blue);
-
-  const red = rankEntries([
-    ...ROSTER.map((p) => ({ id: p.id, name: p.name, role: p.role, ...rosterRed(p, redTotal) })),
-    { id: 'you', name: 'You', role: 'Analyst', isYou: true, ...redStanding(redProgress, operationIds) },
-  ], COMPARE.red);
 
   const fast = rankEntries([
     ...ROSTER.map((p) => ({
@@ -117,8 +88,8 @@ export function buildBoards({ progress, redProgress, found, library, operationId
   ], COMPARE.secrets);
 
   return {
-    blue, red, fast, secrets,
-    totals: { blue: blueTotal, red: redTotal, secrets: secretsTotal },
+    blue, fast, secrets,
+    totals: { blue: blueTotal, secrets: secretsTotal },
   };
 }
 
@@ -126,14 +97,12 @@ export function buildBoards({ progress, redProgress, found, library, operationId
 export function standingText(boards) {
   const you = (rows) => rows.find((r) => r.isYou);
   const b = you(boards.blue);
-  const r = you(boards.red);
   const f = you(boards.fast);
   const s = you(boards.secrets);
   const n = boards.blue.length;
   return [
     `SEA SOC Analyst Console`,
     `Blue: ${b.rankLabel}, #${b.rank} of ${n}`,
-    `Red: ${r.rankLabel}, #${r.rank} of ${n}`,
     `Fast Triage: ${f.best === null ? 'no runs yet' : `best ${f.best}`}, #${f.rank} of ${n}`,
     `Secrets: ${s.count} of ${boards.totals.secrets}, #${s.rank} of ${n}`,
     LIVE_URL,

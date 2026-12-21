@@ -5,10 +5,8 @@ import assert from 'node:assert/strict';
 
 import { SCENARIOS } from '../src/data/scenarios/index.js';
 import { EGGS } from '../src/data/easterEggs.js';
-import { RED_OPS } from '../src/data/redops.js';
 import { scoreCase } from '../src/engine/scoring.js';
 import { emptyProgress } from '../src/engine/progress.js';
-import { emptyRedProgress } from '../src/engine/redProgress.js';
 import { buildBoards } from '../src/engine/leaderboard.js';
 import {
   buildShiftReport, escalationLabel, formatReportText, handoffEmptyText, standingFromBoards,
@@ -153,13 +151,13 @@ test('open work is listed as open and handed off; escalated cases are handed off
 test('the practice-next line and standing pass straight through', () => {
   const nextFocus = { label: 'Escalation', summary: 'Escalation: 3 of your 5 scored cases missed.' };
   const boards = buildBoards({
-    progress: emptyProgress(), redProgress: emptyRedProgress(), found: [], fastRuns: [],
-    library: SCENARIOS, operationIds: Object.keys(RED_OPS), secretsTotal: EGGS.length,
+    progress: emptyProgress(), found: [], fastRuns: [],
+    library: SCENARIOS, secretsTotal: EGGS.length,
   });
   const standing = standingFromBoards(boards);
   const report = build([ir], { [ir.id]: closedCase(ir) }, { nextFocus, standing });
   assert.deepEqual(report.practiceNext, nextFocus);
-  for (const key of ['blue', 'red', 'fast', 'secrets']) {
+  for (const key of ['blue', 'fast', 'secrets']) {
     assert.ok(standing[key].label && standing[key].rank >= 1 && standing[key].of === boards.blue.length, key);
   }
   const text = formatReportText(report);

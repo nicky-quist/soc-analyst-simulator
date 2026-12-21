@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { lookupEntity } from '../engine/directory.js';
 import { C, MONO, TONE } from '../theme.js';
 import { Badge, Button, Callout, Card, SectionLabel } from '../ui/primitives.jsx';
 import { formatDuration, monoInputStyle } from '../ui/helpers.js';
@@ -70,7 +71,72 @@ function IntelCard({ entry }) {
   );
 }
 
-export default function IntelTab({ caseFile, onLookup, readOnly }) {
+// Company lookup: the CMDB and directory, for context (never graded)
+function ContextResult({ query, hit }) {
+  const row = (label, value) => value ? (
+    <div key={label} style={{ display: 'flex', gap: 10, fontSize: 13, lineHeight: 1.55 }}>
+      <span style={{ color: C.textMuted, minWidth: 110, flexShrink: 0 }}>{label}</span>
+      <span style={{ color: C.text }}>{value}</span>
+    </div>
+  ) : null;
+  const r = hit?.record;
+  return (
+    <Card style={{ padding: 14, marginBottom: 10 }}>
+      <code style={{ fontFamily: MONO, fontSize: 12.5, color: C.primaryStrong, background: C.primarySoft, padding: '3px 8px', borderRadius: 4 }}>{query}</code>
+      <div style={{ marginTop: 10, display: 'grid', gap: 2 }}>
+        {!hit && <div style={{ fontSize: 13, color: C.textSecondary }}>Not in the CMDB or the directory. Check the spelling, or whether it is external (try the intel lookup above).</div>}
+        {hit?.kind === 'asset' && [
+          row('Host', `${r.host} (${r.type}, ${r.os})`), row('Address', `${r.ip}${r.segment ? ` · ${r.segment}` : ''}`),
+          row('Owner', r.owner), row('Primary user', r.primaryUser), row('Criticality', `Tier ${r.tier}`),
+          row('Function', r.function), row('Data', r.data), row('Notes', r.notes),
+        ]}
+        {hit?.kind === 'person' && [
+          row('Name', `${r.name} (${r.user})`), row('Title', r.title), row('Department', r.department),
+          row('Location', r.location), row('Manager', r.managerName), row('Flags', r.flags?.join(', ')),
+          row('Uses', r.hosts?.join(', ')), row('Notes', r.notes),
+        ]}
+        {hit?.kind === 'segment' && [row('Segment', `${r.name} (${r.cidr})`), row('Holds', r.holds), row('Allowed reach', r.reach)]}
+        {hit?.kind === 'external' && [row('Owner', r.owner), row('Range', r.range), row('What', r.what)]}
+        {hit?.kind === 'unknown-ip' && <div style={{ fontSize: 13, color: C.textSecondary }}>Not one of the bank&apos;s ranges or a known partner&apos;s. Enrich it with intel.</div>}
+      </div>
+    </Card>
+  );
+}
+
+function CompanyLookup({ scenario }) {
+  const [value, setValue] = useState('');
+  const [results, setResults] = useState([]);
+  function submit(event) {
+    event.preventDefault();
+    const q = value.trim();
+    if (!q) return;
+    setResults((prev) => [{ query: q, hit: lookupEntity(q, scenario) }, ...prev].slice(0, 6));
+    setValue('');
+  }
+  return (
+    <Card style={{ padding: 18, marginBottom: 20 }}>
+      <SectionLabel>Company lookup: assets and people</SectionLabel>
+      <form onSubmit={submit}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <input
+            aria-label="Host or user"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Hostname, internal IP, username or email"
+            style={{ ...monoInputStyle, flex: '3 1 300px' }}
+          />
+          <Button type="submit" disabled={!value.trim()}>Look up</Button>
+        </div>
+      </form>
+      <div style={{ marginTop: 10, marginBottom: results.length ? 12 : 0, fontSize: 12, color: C.textMuted, lineHeight: 1.6 }}>
+        Who owns the host, what the user does, how critical it is. Context, not a verdict, and it isn&apos;t graded.
+      </div>
+      {results.map((r, i) => <ContextResult key={results.length - i} {...r} />)}
+    </Card>
+  );
+}
+
+export default function IntelTab({ caseFile, onLookup, readOnly, scenario }) {
   const [value, setValue] = useState('');
   const history = [...(caseFile.intel || [])].reverse();
 
@@ -112,6 +178,10 @@ export default function IntelTab({ caseFile, onLookup, readOnly }) {
       ) : (
         history.map((entry, i) => <IntelCard key={history.length - i} entry={entry} />)
       )}
+
+      <div style={{ marginTop: 20 }}>
+        <CompanyLookup key={scenario?.id} scenario={scenario} />
+      </div>
     </div>
   );
 }

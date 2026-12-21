@@ -157,7 +157,8 @@ export function Tabs({ tabs, active, onSelect }) {
 }
 
 // Results grid
-export function EventTable({ columns, rows }) {
+// nowrap keeps rows one line tall and scrolls sideways instead
+export function EventTable({ columns, rows, nowrap = false }) {
   return (
     <div style={{ overflowX: 'auto', border: `1px solid ${C.border}`, borderRadius: 6 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontFamily: MONO, fontSize: 12.5 }}>
@@ -180,7 +181,7 @@ export function EventTable({ columns, rows }) {
               {columns.map((col) => (
                 <td key={col} style={{
                   padding: '8px 12px', color: C.text, borderBottom: `1px solid ${C.border}`,
-                  verticalAlign: 'top', lineHeight: 1.5,
+                  verticalAlign: 'top', lineHeight: 1.5, whiteSpace: nowrap ? 'nowrap' : undefined,
                 }}>
                   {row[col]}
                 </td>

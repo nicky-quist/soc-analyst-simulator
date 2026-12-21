@@ -131,7 +131,7 @@ export default function ShiftReportCard({ report, mode = 'last', onClose }) {
         </div>
 
         <Card style={{ padding: 16, marginBottom: 16 }}>
-          <SectionLabel>The seven cases</SectionLabel>
+          <SectionLabel>The {report.cases.length} cases</SectionLabel>
           {report.cases.map((c) => <CaseRow key={c.scenarioId} c={c} />)}
         </Card>
 
@@ -191,7 +191,6 @@ export default function ShiftReportCard({ report, mode = 'last', onClose }) {
           <Card style={{ padding: 16 }}>
             <SectionLabel icon={<IconTrophy size={13} />}>Where you stand</SectionLabel>
             <StandingRow label="Blue Team" entry={report.standing.blue} />
-            <StandingRow label="Red Team" entry={report.standing.red} />
             <StandingRow label="Fast Triage" entry={report.standing.fast} />
             <StandingRow label="Secrets" entry={report.standing.secrets} />
           </Card>

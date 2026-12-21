@@ -2,9 +2,9 @@
 
 A tour of everything in the console. For the short version, see the [README](../README.md).
 
-## The nine tabs
+## The eleven sections
 
-The side rail is grouped the way an analyst uses it: the shift itself, practice, where you stand, and reference.
+The side rail is grouped the way an analyst uses it: the shift and its practice modes, where you stand, and reference.
 
 | Tab | What it's for |
 |---|---|
@@ -12,13 +12,15 @@ The side rail is grouped the way an analyst uses it: the shift itself, practice,
 | **Alert queue** | Work the shift's seven cases: investigate, enrich, respond, write the report, get graded |
 | **Alert triage** | Paste any alert or log line and get a first-pass read: format, severity, ATT&CK, indicators, next step |
 | **Fast triage** | Twenty noise-heavy alert cards against a 12-minute clock: close, send to Tier 2, or page IR, with no feedback until the run ends |
-| **Red Ops** | Run the attacker side of six scenarios as a live operation while the SOC reacts to each move, then defend the same incident and see who won |
+| **Tier 2 desk** | Escalations from Tier 1, with their handoff notes. Pick one up and it joins your queue with two extra graded tabs, Scope and Timeline |
+| **Career path** | Trainee to Tier 2 the way a real SOC promotes: what each tier does on the job, which part of the console trains each skill, and what gets you hired |
 | **Your progress** | Your record across shifts, your career rank, and what the next shift will practice |
-| **Leaderboard** | Four separate boards, Blue Team, Red Team, Fast Triage and Secrets, ranking you against the fictional SEA SOC roster |
+| **Leaderboard** | Three separate boards, Blue Team, Fast Triage and Secrets, ranking you against the fictional SEA SOC roster |
+| **Company** | Coastal Trust Bank: profile, crown jewels, departments, sites, regulations, the staff directory, the asset inventory, the network map, runbooks, who to call, tools and vendors |
 | **Security org** | The org chart as a Teams-style contact grid — who's online, their role, and a live presence status derived from real shift state |
 | **Settings** | Configure the AI Coach (local Ollama or your own cloud key) without needing to close a case first |
 
-Each tab has its own URL (`#dashboard`, `#queue`, `#triage`, `#fasttriage`, `#redops`, `#progress`, `#leaderboard`, `#team`, `#settings`), so a link can open straight onto one.
+Each tab has its own URL (`#dashboard`, `#queue`, `#triage`, `#fasttriage`, `#tier2`, `#career`, `#progress`, `#leaderboard`, `#company`, `#team`, `#settings`), so a link can open straight onto one.
 
 ## The console (the Alert queue and Dashboard in depth)
 
@@ -48,30 +50,15 @@ The panel that matters most is the **alert pipeline**: 41.2M events → 1,284 al
 
 **AI Coach** — an optional second, LLM-generated debrief on a closed case, alongside (never instead of) the deterministic CISO/CEO responses. Off by default. Local-first: it talks to your own Ollama instance so nothing leaves your machine, with a bring-your-own-key cloud fallback for anyone without a GPU to spare. Configure it from **Settings** or from the debrief screen itself.
 
-**Career progression** — the title in the header is earned, not a fixed label. Promotion to Tier 1 Analyst requires ten *distinct* scenario types closed at 80%+ — not raw close-count, so re-closing the same easy case across shifts doesn't count. Senior Analyst requires the full library at 80%+, no current weak skill, no escalation lean, and a clean response-action rate. A rank, once earned, is a permanent checkpoint: clearing your history or resetting everything wipes the stats that drive it but never takes the rank back.
+**Detection lab** — on the debrief of every closed case: write the SIEM-style rule that would have caught it. The rule runs over every event the case's searches returned plus a day of authored normal activity in the same sources (the SCCM script that also runs PowerShell, the jump-host logins, the mail relay's TXT lookups), and is graded 70 for coverage and 30 for precision (one false positive keeps a third of that, two keep none). Other parts of the incident count for nothing either way, so a rule is judged on the step it was asked to catch. The four benign or false-positive cases become tuning exercises instead: suppress the known-good source without hiding a real one, which the lab adds. Submitting shows each event's label, a reference rule that scores 100, and why the obvious rule falls short. The syntax is a small subset of SPL (`field=value`, `*`, `!=`, `NOT`, `>`/`<`, `IN (…)`, bare terms; no `OR` or pipes), its score never touches the case grade or the ranks, and it re-rolls with the case's dealt hosts and IPs. Reopening the alert clears the rule.
+
+**Company lookup** — the Intel tab also looks things up in the bank's own records, not just threat intel: a hostname, internal IP, username or email returns the owner, primary user, criticality tier, network segment, role and manager. It follows whatever hosts and users the shift dealt into the case, so a re-dealt host still describes the case's subject. It's context, so it isn't graded.
+
+**Tier 2 incidents** — three escalations (a wealth advisor's mailbox used for a $480,000 client wire, a fake résumé that steals the HR file share, a leaked key used to share a database snapshot outside the bank). Each starts from a Tier 1 handoff where the obvious fix has already been done, and the case is built around what that fix missed. **Scope** lists the accounts, hosts, data and persistence that might be involved: you tick what the evidence shows, and a decoy costs half a correct pick, so things that were tried and refused stay out. **Timeline** gives the key events shuffled and without times; you put them in order from the search results, graded on how many pairs are in order (a random order scores about nothing). The Tier 2 grade weighs the call less and the investigation more: classification 10, escalation 10, severity 5, ATT&CK 5, report 20, response 15, scope 20, timeline 15. Escalation choices read as Tier 2 ones (resolve at Tier 2, or hand to IR). The desk opens at Tier 1 Analyst; before that, any incident can be previewed, and a preview never counts.
+
+**Career progression** — the title in the header is earned, not a fixed label. Promotion to Tier 1 Analyst requires ten *distinct* scenario types closed at 80%+ — not raw close-count, so re-closing the same easy case across shifts doesn't count. Senior Analyst requires the full library at 80%+, no current weak skill, no escalation lean, and a clean response-action rate. Tier 2 Analyst then requires 80%+ on three different Tier 2 incidents. A rank, once earned, is a permanent checkpoint: clearing your history or resetting everything wipes the stats that drive it but never takes the rank back.
 
 **Fast triage** — the volume half of the job. See [Fast triage](#fast-triage) below.
-
-**Red Ops** — run the attacker side of six scenarios as a live operation (choices at the attack's real decision points, never freeform commands or payloads). The SOC reacts to every move as you make it:
-
-- **Caught or slipped past, revealed immediately.** A move is caught when it is quieter than 60% of that tactic's real detection coverage (the same `TACTIC_COVERAGE` numbers the Dashboard shows). It's a comparison, not a dice roll, and a meter shows your stealth against the detection line.
-- **The SOC's alertness compounds.** Each caught move raises it one step (Unaware, Alert queued, Analyst investigating), and every later move is 8 stealth points louder per step. The third catch burns the operation.
-- **Go dark, once.** Lie low for a day to make the SOC lose a step, at a flat 5-point cost. It only helps once you've been noticed.
-- **Abort and bank it.** Ending early scores what you played, scaled by how far you got, so finishing has to pay more than quitting.
-- **Hands-on, after the right call.** Pick the move that matches what really happened and a simulated console unlocks: type the command the way it would appear in telemetry, and it prints the authored output plus the exact line the SOC logs. Nothing you type is executed — it's matched against authored expected tokens, the same way the Investigate search returns canned results — and every sample is defanged (`<encoded_blob>`, `<payload_path>`). Available on the command-natural stages of all six operations.
-- **A SOC console** beside the stage shows what the defenders would see after each move.
-
-Then defend the same incident from the blue side and see a head-to-head comparison on the debrief screen.
-
-**Red Ops career** — the attacker-side mirror of the analyst career, built on the same three rules. Breadth at a standard: a rank needs different operations cleared, using your best completed run of each, so replaying the easiest one gets you nowhere. Finishing counts: only a run that reaches the objective clears an operation, and a burned or aborted run is recorded but can't promote you. The ladder is sized to match the analyst's: Operator asks for half of the operations, as Tier 1 asks for about half of the case types. A rank is a checkpoint: **Reset everything** wipes the runs and never takes a rank back.
-
-| Rank | Needs |
-|---|---|
-| Recruit | where everyone starts |
-| Red Team Operator | reach the objective at 55+ on 3 different operations |
-| Senior Operator — Team Lead ready | every operation cleared at 55+, **ghost runs** (objective reached with no move caught) on 2 different operations, and no more than 1 burned or aborted in your last 6 runs |
-
-The Red Ops tab shows your rank, what the next promotion needs, your record (runs, completed, ghost, burned, aborted) and your best completed score per operation. The header shows both ranks, and a promotion is announced on the debrief the moment a run earns it.
 
 **War Room** — an extra alert outside the dealt library, never dealt directly. If you close the ransomware-precursor case with a required containment step missing, or with a harmful action taken, the shift escalates mid-flight: a 5-minute CRITICAL alert for mass file encryption on the finance file server is injected into your live queue, correlated back to the case that caused it (same C2 address, same host). Only one War Room can be active per shift, and a War Room alert can't trigger another, so a bad night gets one escalation rather than a chain reaction. The trigger is deterministic — exactly "did the response leave the threat live" — with no dice roll.
 
@@ -80,9 +67,9 @@ The Red Ops tab shows your rank, what the next promotion needs, your record (run
 **Shift report card** — the page that says how the shift actually went. **End shift** (after the handoff review, if there is one) opens it, the **Preview shift report** button on the Dashboard shows it mid-shift without ending anything, and the last one stays reopenable from **Your progress**. It is a full-screen page rather than a tab, because it belongs to a moment and not to a place. It shows:
 
 - the team lead's note (and it says so when part of the queue was never worked, instead of praising a mostly untouched shift), with closed, resolved, average score, time to decision, SLA and harmful actions;
-- all seven cases: the tool's severity against yours (and the answer when you were off), where you sent it, the score, and whether you beat the clock;
+- every case on the shift (the seven dealt, plus any Tier 2 pick-ups): the tool's severity against yours (and the answer when you were off), where you sent it, the score, and whether you beat the clock;
 - this shift's skills, each marked held, slipped or not tested, with your escalation lean and any harmful actions called out;
-- what was handed off and to whom, what the next shift will practice, and your four leaderboard ranks.
+- what was handed off and to whom, what the next shift will practice, and your three leaderboard ranks.
 
 **Print or save as PDF** uses a print layout that shows only the report, and **Copy summary** puts the same content on the clipboard as plain text. It grades nothing new: every number is one the case grader, the progress engine or the handoff builder already computed, gathered for one shift by a pure function (`engine/shiftReport.js`). Reset everything clears the saved report along with the rest of the record.
 
@@ -125,22 +112,21 @@ A run deals 20 alert cards from a pool of 36 and gives you 12 minutes. Each card
 
 ## Leaderboard
 
-Four separate boards, each ranking you against the fictional SEA SOC roster (the people the console already puts in front of you, like the Team Lead, the IR Lead and the CISO) **and real players**. The roster's standings are fixed, so you climb by playing. Sign in with GitHub and your standing (ranks and scores only, never case text) is shared under a display name you choose and kept up to date as you play; the **Club only** filter shows just members who entered the club code. Signed-out players still see everyone and keep their own row locally. The schema and setup live in `supabase/schema.sql`.
+Three separate boards, each ranking you against the fictional SEA SOC roster (the people the console already puts in front of you, like the Team Lead, the IR Lead and the CISO) **and real players**. The roster's standings are fixed, so you climb by playing. Sign in with GitHub and your standing (ranks and scores only, never case text) is shared under a display name you choose and kept up to date as you play; the **Club only** filter shows just members who entered the club code. Signed-out players still see everyone and keep their own row locally. The schema and setup live in `supabase/schema.sql`.
 
 | Board | Ranked by |
 |---|---|
 | **Blue Team** | career rank, then case types cleared at 80%+, then average best score |
-| **Red Team** | Red Ops rank, then operations cleared, then ghost runs, then best completed score |
 | **Fast Triage** | best Fast Triage score, then faster average pace per alert |
 | **Secrets** | how many hidden secrets you have found |
 
-**The roster reads the way the org chart does.** Standings follow what each person's job would give them. On the analyst-judgment boards (Blue and Fast Triage) the Tier 2 analyst who does this all day leads, then the team lead, the IR lead, detection and security engineering, then the CISO, then the IT and business roles. On Red Team, IR and detection engineering lead, because they know adversary behavior best. On Secrets, the engineers who poke at tools find the most. The CEO is last on every board, and tests pin all of these orders so the roster can't drift.
+**The roster reads the way the org chart does.** Standings follow what each person's job would give them. On the analyst-judgment boards (Blue and Fast Triage) the Tier 2 analyst who does this all day leads, then the team lead, the IR lead, detection and security engineering, then the CISO, then the IT and business roles. On Secrets, the engineers who poke at tools find the most. The CEO is last on every board, and tests pin all of these orders so the roster can't drift.
 
-Ties share a rank (1, 2, 2, 4) and you are listed first among them. **Copy my standing** puts a short summary of all four ranks on the clipboard. Reset everything keeps ranks and found secrets and clears the record behind them, so the Blue and Red boards show the same rank with progress back at zero, and the Fast Triage board goes back to "no runs yet", since Fast Triage has no rank to keep. Every roster standing is beatable: a test builds a perfect player and checks they take first place on all four boards, and that a new player leads none of them. Roster standings also stay true as the library grows (a senior analyst has cleared every case type by definition).
+Ties share a rank (1, 2, 2, 4) and you are listed first among them. **Copy my standing** puts a short summary of all three boards on the clipboard. Reset everything keeps ranks and found secrets and clears the record behind them, so the Blue board shows the same rank with progress back at zero, and the Fast Triage board goes back to "no runs yet", since Fast Triage has no rank to keep. Every roster standing is beatable: a test builds a perfect player and checks they take first place on all three boards, and that a new player leads none of them. Roster standings also stay true as the library grows (a senior analyst has cleared every case type by definition).
 
 ## Secrets
 
-There are twenty things hidden in the console. It never says how to find them; Settings lists the ones you have found and shows "???" for the rest, and one of them is a credits card. They are small in-voice rewards for doing what a curious person might try, spread across the investigation tools, the report, Fast triage, Red Ops, the theme toggle and the keyboard.
+There are sixteen things hidden in the console. It never says how to find them; Settings lists the ones you have found and shows "???" for the rest, and one of them is a credits card. They are small in-voice rewards for doing what a curious person might try, spread across the investigation tools, the report, Fast triage, the theme toggle and the keyboard.
 
 - **Never part of the game.** A secret is announced and nothing more. None reads into a grade, a rank, your history or the "assisted" flag, and none can be tripped by working a real case: a test runs every scenario's own searches and lookups through the matchers to prove it.
 - **Reset everything leaves them alone**, like a rank. The only way to forget them is the button in Settings.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { C, MONO, TONE } from '../theme.js';
 import { CLASSIFICATION_OPTIONS, ESCALATION_OPTIONS, SEVERITY_OPTIONS } from '../data/scenarios/index.js';
 import { searchTechniques, findTechnique } from '../data/techniques.js';
+import { TIER2_ESCALATION_OPTIONS } from '../data/incidents/index.js';
 import { Badge, Button, Callout, Card, Field, SectionLabel } from '../ui/primitives.jsx';
 import { inputStyle } from '../ui/helpers.js';
 
@@ -116,7 +117,7 @@ export default function ReportTab({ form, onChange, onSubmit, disabled, caseFile
           <select id="field-escalation" style={inputStyle} value={form.escalation} disabled={disabled}
             onChange={(e) => field('escalation', e.target.value)}>
             <option value="">Select…</option>
-            {ESCALATION_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {(scenario?.tier === 2 ? TIER2_ESCALATION_OPTIONS : ESCALATION_OPTIONS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </Field>
 

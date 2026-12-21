@@ -2,6 +2,7 @@
 
 import { SCENARIOS } from '../data/scenarios/index.js';
 import { dealShift } from '../engine/deal.js';
+import { validEscalations } from '../engine/incident.js';
 import { emptyProgress, planFocus } from '../engine/progress.js';
 import { resolveWarRoomScenario } from '../engine/warroom.js';
 import { readStored, writeStored } from '../engine/localStore.js';
@@ -65,12 +66,19 @@ export const EMPTY_CASE = {
   lastRange: '15m',
   noiseSearches: 0,
   nudgeAsks: {},
+  // Detection lab rule, once submitted
+  detection: null,
+  // Tier 2: what you scoped in, and your timeline order
+  scope: [],
+  timelineOrder: null,
 };
 
 // Shift state
 export const EMPTY_SHIFT = {
   theme: 'light', view: 'dashboard', cases: {}, shiftStartedAt: null, deal: 0, focus: null,
-  warRoom: null, redOpsTarget: null, redOps: null, previousHandIds: [],
+  warRoom: null, previousHandIds: [],
+  // Tier 2 incidents picked up this shift: [{ id, preview }]
+  escalations: [],
 };
 
 // Auto-reset after 12 hours
@@ -92,17 +100,13 @@ export function loadShift() {
     const deal = Number.isInteger(parsed.deal) ? parsed.deal : 0;
     const focus = validFocus(parsed.focus);
     const warRoom = resolveWarRoomScenario(parsed.warRoom) ? parsed.warRoom : null;
-    // Red Ops target counts as in the hand
-    const redOpsTarget = typeof parsed.redOpsTarget === 'string' && SCENARIOS.some((s) => s.id === parsed.redOpsTarget)
-      ? parsed.redOpsTarget
-      : null;
-    const redOps = parsed.redOps && typeof parsed.redOps.scenarioId === 'string' ? parsed.redOps : null;
     const previousHandIds = Array.isArray(parsed.previousHandIds)
       ? parsed.previousHandIds.filter((id) => typeof id === 'string')
       : [];
     const valid = new Set(dealtHand({ shiftStartedAt: parsed.shiftStartedAt, deal, focus, previousHandIds }).map((s) => s.id));
     if (warRoom) valid.add(warRoom.scenarioId);
-    if (redOpsTarget) valid.add(redOpsTarget);
+    const escalations = validEscalations(parsed.escalations);
+    for (const e of escalations) valid.add(e.id);
     const cases = Object.fromEntries(
       Object.entries(parsed.cases || {})
         .filter(([id]) => valid.has(id))
@@ -116,9 +120,8 @@ export function loadShift() {
       deal,
       focus,
       warRoom,
-      redOpsTarget,
-      redOps,
       previousHandIds,
+      escalations,
     };
   });
 }
@@ -143,8 +146,10 @@ export function openShift(loaded, progress) {
 
 // Next shift
 export function nextShift(prev, progress, previousHandIds) {
+  // Unfinished Tier 2 pick-ups stay on your desk
+  const escalations = validEscalations(prev.escalations).filter((e) => !prev.cases?.[e.id]?.result);
   return {
-    ...openShift({ ...EMPTY_SHIFT, deal: prev.deal + 1, previousHandIds }, progress),
+    ...openShift({ ...EMPTY_SHIFT, deal: prev.deal + 1, previousHandIds, escalations }, progress),
     theme: prev.theme,
   };
 }

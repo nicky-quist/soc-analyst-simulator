@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { EGGS } from '../data/easterEggs.js';
-import { RED_OPS } from '../data/redops.js';
 import { SCENARIOS } from '../data/scenarios/index.js';
 import { loadFound } from '../engine/easterEggsStore.js';
 import { loadFastTriageRuns } from '../engine/fasttriageStore.js';
@@ -81,7 +80,6 @@ function gradeLabel(score) {
 
 const TABS = [
   { id: 'blue', label: 'Blue Team' },
-  { id: 'red', label: 'Red Team' },
   { id: 'fast', label: 'Fast Triage' },
   { id: 'secrets', label: 'Secrets' },
 ];
@@ -91,7 +89,7 @@ const SCOPES = [
   { id: 'club', label: 'Club only' },
 ];
 
-export default function LeaderboardView({ progress, redProgress, onOpenSettings }) {
+export default function LeaderboardView({ progress, onOpenSettings }) {
   const [scope, setScope] = useState('everyone');
   const [board, setBoard] = useState('blue');
   const [copied, setCopied] = useState(false);
@@ -100,17 +98,15 @@ export default function LeaderboardView({ progress, redProgress, onOpenSettings 
 
   const rosterBoards = useMemo(() => buildBoards({
     progress,
-    redProgress,
     found,
     library: SCENARIOS,
-    operationIds: Object.keys(RED_OPS),
     secretsTotal: EGGS.length,
     fastRuns,
-  }), [progress, redProgress, found, fastRuns]);
+  }), [progress, found, fastRuns]);
 
   const payload = useMemo(() => standingPayload({
-    progress, redProgress, found, fastRuns, library: SCENARIOS, operationIds: Object.keys(RED_OPS),
-  }), [progress, redProgress, found, fastRuns]);
+    progress, found, fastRuns, library: SCENARIOS,
+  }), [progress, found, fastRuns]);
 
   const clubOnly = scope === 'club';
   const live = useOnline({ active: true, clubOnly, payload });
@@ -143,7 +139,7 @@ export default function LeaderboardView({ progress, redProgress, onOpenSettings 
         <span style={{ fontSize: 12.5, color: C.textSecondary }}>Standings against the SEA SOC roster and online players</span>
       </div>
       <p style={{ fontSize: 12.5, color: C.textMuted, margin: '0 0 14px', lineHeight: 1.55, maxWidth: 760 }}>
-        Four boards: Blue Team, Red Team, Fast Triage and Secrets. The SEA SOC roster is fictional. Online players sign
+        Three boards: Blue Team, Fast Triage and Secrets. The SEA SOC roster is fictional. Online players sign
         in with GitHub and appear under a display name of their choice, and their standings update automatically.
         Tied players share a rank; you are listed first among them.
       </p>

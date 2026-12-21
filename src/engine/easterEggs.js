@@ -57,11 +57,6 @@ export function matchQuickClose(elapsedMs, resolvedCorrectly) {
   return resolvedCorrectly && Number.isFinite(elapsedMs) && elapsedMs < QUICK_CLOSE_MS ? 'speed-demon' : null;
 }
 
-// Attack score equal to defense score on the same incident.
-export function matchDeadEven(redOps, scenarioId, blueScore) {
-  return redOps && redOps.scenarioId === scenarioId && redOps.evasionScore === blueScore ? 'dead-even' : null;
-}
-
 // Fast triage secrets
 export function matchFastTriage(result) {
   if (!result || !result.rows.length) return null;
@@ -69,21 +64,6 @@ export function matchFastTriage(result) {
   if (result.rows.every((r) => r.choice === 'ir')) return 'wolf';
   if (result.score === 100) return 'flawless';
   return null;
-}
-
-// Red Ops run secrets
-export function matchRedRun(result) {
-  if (!result) return null;
-  if (result.outcome === 'burned' && result.breakdown.length === 3) return 'fastest-burn';
-  if (result.outcome === 'aborted' && result.breakdown.length === 0) return 'stage-fright';
-  return null;
-}
-
-// Ghost on every operation
-export function matchGhostwire(history, operationIds) {
-  if (!operationIds.length) return null;
-  const ghosted = new Set(history.filter((r) => r.ghost).map((r) => r.operationId));
-  return operationIds.every((id) => ghosted.has(id)) ? 'ghostwire' : null;
 }
 
 // ── input patterns ──

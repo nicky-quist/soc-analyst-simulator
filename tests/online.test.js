@@ -5,24 +5,19 @@ import assert from 'node:assert/strict';
 
 import { EGGS } from '../src/data/easterEggs.js';
 import { ROSTER } from '../src/data/leaderboard.js';
-import { RED_OPS } from '../src/data/redops.js';
 import { SCENARIOS } from '../src/data/scenarios/index.js';
 import { buildBoards } from '../src/engine/leaderboard.js';
 import { buildOnlineBoards, mergeBoards, standingPayload } from '../src/engine/online.js';
 import { emptyProgress } from '../src/engine/progress.js';
-import { emptyRedProgress } from '../src/engine/redProgress.js';
-
-const IDS = Object.keys(RED_OPS);
 
 const payloadFor = (over = {}) => standingPayload({
-  progress: emptyProgress(), redProgress: emptyRedProgress(), found: [], fastRuns: [],
-  library: SCENARIOS, operationIds: IDS, ...over,
+  progress: emptyProgress(), found: [], fastRuns: [],
+  library: SCENARIOS, ...over,
 });
 
 const row = (name, over = {}) => ({
   display_name: name, club_member: false, is_me: false,
   blue_rank: 0, blue_cleared: 0, blue_avg: null,
-  red_rank: 0, red_cleared: 0, red_ghosts: 0, red_best: null,
   fast_best: null, fast_avg_seconds: null, fast_runs: 0,
   secrets: 0, ...over,
 });
@@ -32,7 +27,6 @@ test('a brand-new player publishes an empty standing, with nulls for "no data"',
   assert.equal(p.blue_rank, 0);
   assert.equal(p.blue_cleared, 0);
   assert.equal(p.blue_avg, null);
-  assert.equal(p.red_best, null);
   assert.equal(p.fast_best, null);
   assert.equal(p.fast_runs, 0);
   assert.equal(p.secrets, 0);
@@ -42,7 +36,7 @@ test('the payload carries standings only, never case text or history', () => {
   const keys = Object.keys(payloadFor()).sort();
   assert.deepEqual(keys, [
     'blue_avg', 'blue_cleared', 'blue_rank', 'fast_avg_seconds', 'fast_best', 'fast_runs',
-    'red_best', 'red_cleared', 'red_ghosts', 'red_rank', 'secrets',
+    'secrets',
   ]);
 });
 
@@ -96,16 +90,15 @@ test('club members are labelled, and ties share a rank', () => {
 });
 
 test('an out-of-range rank from the server falls back to the first rank label', () => {
-  const { blue, red } = buildOnlineBoards([row('Odd', { blue_rank: 9, red_rank: 9 })]);
+  const { blue } = buildOnlineBoards([row('Odd', { blue_rank: 9 })]);
   assert.equal(blue[0].rankLabel, 'Trainee');
-  assert.equal(red[0].rankLabel, 'Recruit');
 });
 
 // ── one merged board ──
 
 const rosterBoards = () => buildBoards({
-  progress: emptyProgress(), redProgress: emptyRedProgress(), found: [], fastRuns: [],
-  library: SCENARIOS, operationIds: IDS, secretsTotal: EGGS.length,
+  progress: emptyProgress(), found: [], fastRuns: [],
+  library: SCENARIOS, secretsTotal: EGGS.length,
 });
 
 test('merged boards hold the roster, real players and you exactly once', () => {

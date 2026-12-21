@@ -5,20 +5,17 @@ import assert from 'node:assert/strict';
 
 import { EGGS, EGG_BY_ID, REPO_URL } from '../src/data/easterEggs.js';
 import { SCENARIOS } from '../src/data/scenarios/index.js';
-import { RED_OPS } from '../src/data/redops.js';
 import { FAST_ALERTS } from '../src/data/fasttriage.js';
 import {
-  KONAMI, QUICK_CLOSE_MS, announce, createBurst, createKonami, matchDeadEven, matchDecode,
-  matchFastTriage, matchGhostwire, matchIntel, matchNightOwl, matchQuickClose, matchRedRun,
+  KONAMI, QUICK_CLOSE_MS, announce, createBurst, createKonami, matchDecode,
+  matchFastTriage, matchIntel, matchNightOwl, matchQuickClose,
   matchReport, matchSearch, secretSearchResult, subscribe,
 } from '../src/engine/easterEggs.js';
 import { EGGS_KEY, clearFound, loadFound, saveFound, unlock } from '../src/engine/easterEggsStore.js';
 import { dealRun, scoreRun as scoreFast } from '../src/engine/fasttriage.js';
-import { abortRun, playStage, scoreRun as scoreRed, startRun } from '../src/engine/redopsRun.js';
-import { resetRedProgress } from '../src/engine/redProgress.js';
 
-test('there are about twenty secrets, each with a unique id and something to show', () => {
-  assert.equal(EGGS.length, 20);
+test('there are sixteen secrets, each with a unique id and something to show', () => {
+  assert.equal(EGGS.length, 16);
   assert.equal(new Set(EGGS.map((e) => e.id)).size, EGGS.length);
   for (const e of EGGS) {
     assert.ok(['toast', 'overlay'].includes(e.kind), e.id);
@@ -67,14 +64,6 @@ test('a quick correct close is a secret; a slow or wrong one is not', () => {
   assert.equal(matchQuickClose(null, true), null);
 });
 
-test('dead even needs the same incident and the same number', () => {
-  const redOps = { scenarioId: 'aws-key-leak', evasionScore: 60 };
-  assert.equal(matchDeadEven(redOps, 'aws-key-leak', 60), 'dead-even');
-  assert.equal(matchDeadEven(redOps, 'aws-key-leak', 61), null);
-  assert.equal(matchDeadEven(redOps, 'phishing-bec-ambiguous', 60), null);
-  assert.equal(matchDeadEven(null, 'aws-key-leak', 60), null);
-});
-
 test('Fast Triage secrets: wolf, flawless, nap', () => {
   const run = dealRun(9);
   const answersOf = (fn) => Object.fromEntries(run.map((a) => [a.id, { choice: fn(a), ms: 5000 }]));
@@ -83,23 +72,6 @@ test('Fast Triage secrets: wolf, flawless, nap', () => {
   assert.equal(matchFastTriage(scoreFast(run, {})), 'nap');
   assert.equal(matchFastTriage(scoreFast(run, answersOf(() => 'close'))), null);
   assert.equal(matchFastTriage(null), null);
-});
-
-test('Red Ops secrets: fastest burn, stage fright, ghostwire', () => {
-  const ops = RED_OPS['aws-key-leak'];
-  const loudest = (stage) => [...stage.choices].sort((a, b) => a.stealth - b.stealth)[0];
-  let burned = startRun();
-  for (const stage of ops.stages) if (burned.status === 'active') burned = playStage(burned, ops, loudest(stage).id);
-  assert.equal(matchRedRun(scoreRed(ops, burned)), 'fastest-burn');
-  assert.equal(matchRedRun(scoreRed(ops, abortRun(startRun()))), 'stage-fright');
-  const midway = abortRun(playStage(startRun(), ops, ops.stages[0].choices[0].id));
-  assert.equal(matchRedRun(scoreRed(ops, midway)), null);
-
-  const ids = Object.keys(RED_OPS);
-  const ghosts = ids.map((operationId) => ({ operationId, ghost: true }));
-  assert.equal(matchGhostwire(ghosts, ids), 'ghostwire');
-  assert.equal(matchGhostwire(ghosts.slice(1), ids), null);
-  assert.equal(matchGhostwire([], []), null);
 });
 
 test('the Konami code completes on the exact sequence and resets after', () => {
@@ -148,7 +120,7 @@ test('no real scenario search or intel lookup trips a secret', () => {
   }
 });
 
-test('no Fast Triage card or Red Ops choice text is a secret trigger', () => {
+test('no Fast Triage card text is a secret trigger', () => {
   for (const alert of FAST_ALERTS) {
     assert.equal(matchSearch(alert.rule), null, alert.id);
     assert.equal(matchReport({ summary: alert.tell, remediation: '' }), null, alert.id);
@@ -195,8 +167,6 @@ test('corrupt storage or unknown ids load as an empty list', () => {
 test('only the Settings button forgets finds, and Reset everything never does', () => {
   withFakeStorage((data) => {
     saveFound(['credits', 'konami']);
-    // Reset everything
-    resetRedProgress({ history: [{ x: 1 }], checkpointRankIndex: 1 });
     assert.deepEqual(loadFound(), ['credits', 'konami']);
     clearFound();
     assert.deepEqual(loadFound(), []);

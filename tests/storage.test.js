@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 import { NAV_GROUPS, VIEWS } from '../src/app/nav.js';
 import {
-  EMPTY_CASE, EMPTY_SHIFT, PROGRESS_KEY, SHIFT_RESET_MS, STORAGE_KEY, loadProgress, loadShift, openShift,
+  EMPTY_CASE, EMPTY_SHIFT, PROGRESS_KEY, SHIFT_RESET_MS, STORAGE_KEY, loadProgress, loadShift, nextShift, openShift,
   saveProgress, saveShift, startClock, viewFromHash,
 } from '../src/app/storage.js';
 import { SCENARIOS } from '../src/data/scenarios/index.js';
@@ -31,14 +31,13 @@ const hand = (startedAt, deal = 0) => dealShift(startedAt, deal);
 
 // ── navigation ──
 
-test('every section appears exactly once, in four groups, in the order the rail draws them', () => {
-  assert.equal(NAV_GROUPS.length, 4);
+test('every section appears exactly once, in three groups, in the order the rail draws them', () => {
+  assert.equal(NAV_GROUPS.length, 3);
   assert.equal(new Set(VIEWS).size, VIEWS.length);
   assert.deepEqual(VIEWS, [
-    'dashboard', 'queue', 'triage',
-    'fasttriage', 'redops',
-    'progress', 'leaderboard',
-    'team', 'settings',
+    'dashboard', 'queue', 'triage', 'fasttriage', 'tier2',
+    'career', 'progress', 'leaderboard',
+    'company', 'team', 'settings',
   ]);
   for (const group of NAV_GROUPS) {
     assert.ok(group.length >= 2);
@@ -85,19 +84,19 @@ test('cases for alerts that are not in the dealt hand are dropped, so the board 
   });
 });
 
-test('a Red Ops target outside the dealt hand keeps its case, because it is added to the queue', () => {
+test('a shift saved by an older version drops its retired fields and any case outside the hand', () => {
   withBrowser(() => {
     const startedAt = NOW - 60_000;
     const dealt = new Set(hand(startedAt).map((s) => s.id));
-    const target = SCENARIOS.find((s) => !dealt.has(s.id)).id;
+    const outside = SCENARIOS.find((s) => !dealt.has(s.id)).id;
     saveShift({
-      ...EMPTY_SHIFT, shiftStartedAt: startedAt, redOpsTarget: target,
-      redOps: { scenarioId: target, evasionScore: 50 },
-      cases: { [target]: { ...EMPTY_CASE, attempts: 1 } },
+      ...EMPTY_SHIFT, shiftStartedAt: startedAt, redOpsTarget: outside,
+      redOps: { scenarioId: outside, evasionScore: 50 },
+      cases: { [outside]: { ...EMPTY_CASE, attempts: 1 } },
     });
     const loaded = loadShift();
-    assert.equal(loaded.redOpsTarget, target);
-    assert.equal(loaded.cases[target].attempts, 1);
+    assert.ok(!('redOpsTarget' in loaded) && !('redOps' in loaded));
+    assert.equal(loaded.cases[outside], undefined);
   });
 });
 
@@ -159,4 +158,15 @@ test('corrupt progress loads as an empty record, and a bad checkpoint becomes ze
     data.set(PROGRESS_KEY, JSON.stringify({ history: [], checkpointRankIndex: 'two' }));
     assert.equal(loadProgress().checkpointRankIndex, 0);
   });
+});
+
+test('an unfinished Tier 2 pick-up stays on the desk into the next shift; a closed one does not', () => {
+  const prev = {
+    ...EMPTY_SHIFT, shiftStartedAt: Date.now(), deal: 0,
+    escalations: [{ id: 'advisor-mailbox-wire', preview: false }, { id: 'snapshot-share', preview: true }, { id: 'gone', preview: false }],
+    cases: { 'snapshot-share': { ...EMPTY_CASE, result: { score: { overallScore: 90 } } } },
+  };
+  const next = nextShift(prev, emptyProgress(), []);
+  assert.deepEqual(next.escalations, [{ id: 'advisor-mailbox-wire', preview: false }]);
+  assert.equal(next.deal, 1);
 });

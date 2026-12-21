@@ -102,7 +102,40 @@ function feedEvent(feedStart, n) {
   return { ...ESTATE_FEED[((n % length) + length) % length], n, at };
 }
 
-export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, focus = null, onOpenAlert, progress, onFullReset, onPreviewReport }) {
+// Where you are on the ladder, and the one thing to do next
+function PathStrip({ career, firstOpen, onOpenAlert, onGo }) {
+  const c = career.criteria[0];
+  const pct = c ? Math.min(100, Math.round((Number(c.current) / Math.max(1, Number(c.target))) * 100)) : 100;
+  return (
+    <Card style={{ padding: '14px 18px', marginBottom: 14 }}>
+      <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.5, textTransform: 'uppercase' }}>Your path</div>
+          <div style={{ fontSize: 14.5, fontWeight: 700, color: C.text, marginTop: 2 }}>
+            {career.rank}{career.next ? <span style={{ fontWeight: 400, color: C.textSecondary }}> → {career.next}</span> : null}
+          </div>
+          {c && (
+            <>
+              <div aria-hidden="true" style={{ height: 6, background: C.surfaceAlt, border: `1px solid ${C.border}`, borderRadius: 999, marginTop: 8, overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', background: C.primary }} />
+              </div>
+              <div style={{ fontSize: 12, color: C.textSecondary, marginTop: 5 }}>
+                {c.label}: {c.current} of {c.target}{career.criteria.length > 1 ? `, plus ${career.criteria.length - 1} more` : ''}
+              </div>
+            </>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {firstOpen !== -1 && <Button variant="primary" onClick={() => onOpenAlert(firstOpen)}>Work the next alert</Button>}
+          <Button onClick={() => onGo('tier2')}>Tier 2 desk</Button>
+          <Button variant="ghost" onClick={() => onGo('career')}>Career path</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, focus = null, onOpenAlert, progress, onFullReset, onPreviewReport, career, onGo }) {
   const now = useNow();
   const [feedTick, setFeedTick] = useState(0);
   const [feedStart] = useState(() => Date.now());
@@ -186,7 +219,7 @@ export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, 
           ) : (
             <>
               <span style={{ fontSize: 12, color: C.textSecondary }}>
-                Clears this queue, your whole skill/career history, your Red Ops runs, your Fast triage runs and your saved shift report. Earned ranks and found secrets stay. Start over completely?
+                Clears this queue, your whole skill/career history, your Fast triage runs and your saved shift report. Earned ranks and found secrets stay. Start over completely?
               </span>
               <Button variant="danger" onClick={() => { onFullReset(); setConfirmingReset(false); }}>
                 Reset everything
@@ -195,6 +228,15 @@ export default function Dashboard({ scenarios, cases, shiftStartedAt, deal = 0, 
             </>
           )}
         </div>
+      )}
+
+      {career && onGo && (
+        <PathStrip
+          career={career}
+          firstOpen={scenarios.findIndex((s) => !cases[s.id]?.result)}
+          onOpenAlert={onOpenAlert}
+          onGo={onGo}
+        />
       )}
 
       {/* Adaptive focus notice */}

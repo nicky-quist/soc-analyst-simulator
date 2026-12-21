@@ -5,8 +5,9 @@ import {
   saveShift, startClock, viewFromHash,
 } from './app/storage.js';
 import { SCENARIOS } from './data/scenarios/index.js';
+import { INCIDENTS } from './data/incidents/index.js';
+import { incidentById, timelineOrderOf } from './engine/incident.js';
 import { buildShift } from './data/estate.js';
-import { RED_OPS } from './data/redops.js';
 import { EGGS } from './data/easterEggs.js';
 import { runQuery } from './engine/query.js';
 import { lookupIndicator } from './engine/intel.js';
@@ -22,12 +23,9 @@ import { buildBoards } from './engine/leaderboard.js';
 import { buildShiftReport, standingFromBoards } from './engine/shiftReport.js';
 import { clearLastReport, loadLastReport, saveLastReport } from './engine/shiftReportStore.js';
 import {
-  announce, createBurst, matchDeadEven, matchDecode, matchGhostwire, matchIntel, matchNightOwl,
+  announce, createBurst, matchDecode, matchIntel, matchNightOwl,
   matchQuickClose, matchReport, matchSearch, secretSearchResult,
 } from './engine/easterEggs.js';
-import { advanceRedCheckpoint, buildRedRecord, recordRedRun, redStatus, resetRedProgress } from './engine/redProgress.js';
-import { loadRedProgress, saveRedProgress } from './engine/redProgressStore.js';
-import { withRedOpsTarget } from './engine/redops.js';
 import { instantiateScenario } from './engine/scenarioVariants.js';
 import { decodeBase64 } from './engine/decode.js';
 import { buildShiftHandoff } from './engine/handoff.js';
@@ -43,10 +41,12 @@ const Dashboard = lazy(() => import('./components/Dashboard.jsx'));
 const FastTriageView = lazy(() => import('./components/FastTriageView.jsx'));
 const LeaderboardView = lazy(() => import('./components/LeaderboardView.jsx'));
 const ProgressView = lazy(() => import('./components/ProgressView.jsx'));
-const RedOpsView = lazy(() => import('./components/RedOpsView.jsx'));
 const SettingsView = lazy(() => import('./components/SettingsView.jsx'));
 const ShiftReportCard = lazy(() => import('./components/ShiftReportCard.jsx'));
 const TeamTab = lazy(() => import('./components/TeamTab.jsx'));
+const CompanyView = lazy(() => import('./components/CompanyView.jsx'));
+const Tier2Desk = lazy(() => import('./components/Tier2Desk.jsx'));
+const CareerPath = lazy(() => import('./components/CareerPath.jsx'));
 const TriageView = lazy(() => import('./components/TriageView.jsx'));
 
 // Announce a secret if one matched
@@ -55,7 +55,6 @@ function announceEgg(id) {
 }
 
 const STALE_CHECK_MS = 30_000;
-const RED_OP_IDS = Object.keys(RED_OPS);
 
 function elapsedSince(startedAt) {
   return startedAt ? Date.now() - startedAt : null;
@@ -76,8 +75,6 @@ const EMPTY_TRIAGE = { input: '', result: null, issues: [], history: [], guideOp
 
 export default function SOCAnalystSim() {
   const [progress, setProgress] = useState(loadProgress);
-  // Red team career
-  const [redProgress, setRedProgress] = useState(loadRedProgress);
   // Secret triggers: theme spam, logo clicks
   const [themeBurst] = useState(() => createBurst(10, 6000));
   const [logoBurst] = useState(() => createBurst(5, 3000));
@@ -108,10 +105,12 @@ export default function SOCAnalystSim() {
     [seedAt, deal, focus, previousHandIds]
   );
   const queue = useMemo(() => {
-    const hand = withWarRoom(withRedOpsTarget(dealt, shift.redOpsTarget, SCENARIOS), shift.warRoom);
+    // Tier 2 pick-ups sit after the dealt hand
+    const picked = (shift.escalations || []).map((e) => incidentById[e.id]).filter(Boolean);
+    const hand = [...withWarRoom(dealt, shift.warRoom), ...picked];
     const seedKey = `${seedAt}:${deal}`;
     return hand.map((s) => instantiateScenario(s, seedKey));
-  }, [dealt, seedAt, deal, shift.warRoom, shift.redOpsTarget]);
+  }, [dealt, seedAt, deal, shift.warRoom, shift.escalations]);
 
   const scenario = queue[Math.min(currentIndex, queue.length - 1)];
   const caseFile = shift.cases[scenario.id] || EMPTY_CASE;
@@ -242,11 +241,12 @@ export default function SOCAnalystSim() {
       noiseSearches: caseFile.noiseSearches,
       assisted: caseFile.assisted,
       elapsedMs,
+      scope: caseFile.scope,
+      timelineOrder: timelineOrderOf(scenario, caseFile),
     });
     // Secrets (never affect score)
     announceEgg(matchReport(caseFile.form));
     announceEgg(matchQuickClose(elapsedMs, isResolvedCorrectly(score)));
-    announceEgg(matchDeadEven(shift.redOps, scenario.id, score.overallScore));
     const record = buildRecord({
       scenario,
       submission: caseFile.form,
@@ -259,7 +259,7 @@ export default function SOCAnalystSim() {
     setProgress((prev) => {
       const next = recordCase(prev, record);
       // Ranks are checkpoints
-      return next.recorded ? advanceCheckpoint(next.progress, SCENARIOS) : next.progress;
+      return next.recorded ? advanceCheckpoint(next.progress, SCENARIOS, INCIDENTS) : next.progress;
     });
     updateCase((current) => closeCase(current, score));
 
@@ -293,6 +293,8 @@ export default function SOCAnalystSim() {
       const searchKeys = truth.requiredSearches || [];
       const intelChecked = truth.requiredIntel || [];
       const actions = truth.requiredActions || [];
+      const scope = truth.scope || [];
+      const timelineOrder = truth.timeline || null;
       const score = scoreCase(scenario, form, {
         searchesRun: searchKeys,
         intelChecked,
@@ -300,13 +302,20 @@ export default function SOCAnalystSim() {
         noiseSearches: 0,
         assisted: true,
         elapsedMs: elapsedSince(current.startedAt),
+        scope,
+        timelineOrder,
       });
-      return closeCase({ ...current, form, searchKeys, intelChecked, actions, assisted: true }, score);
+      return closeCase({ ...current, form, searchKeys, intelChecked, actions, scope, timelineOrder, assisted: true }, score);
     });
     setTab('debrief');
   }
 
   // Reopen a case from scratch
+  // Detection lab rule (never touches the case score)
+  function handleDetection(detection) {
+    updateCase((current) => ({ ...current, detection }));
+  }
+
   function handleRetry() {
     updateCase((current) => ({
       ...EMPTY_CASE,
@@ -319,24 +328,35 @@ export default function SOCAnalystSim() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  // Tier 2 answers
+  function handleScope(scope) {
+    updateCase((current) => ({ ...current, scope }));
+  }
+
+  function handleTimeline(timelineOrder) {
+    updateCase((current) => ({ ...current, timelineOrder }));
+  }
+
+  // Pick up a Tier 2 incident: it joins this shift's queue. A preview never counts toward a rank.
+  function pickUpIncident(id, preview) {
+    const already = (shift.escalations || []).some((e) => e.id === id);
+    const escalations = already ? shift.escalations : [...(shift.escalations || []), { id, preview }];
+    setShift((prev) => {
+      const next = startClock({ ...prev, escalations, view: 'queue' }, id);
+      if (!preview || next.cases[id]?.result) return next;
+      return { ...next, cases: { ...next.cases, [id]: { ...next.cases[id], assisted: true } } };
+    });
+    const picked = escalations.map((e) => incidentById[e.id]).filter(Boolean);
+    const order = [...withWarRoom(dealt, shift.warRoom), ...picked].map((s) => s.id);
+    setCurrentIndex(order.indexOf(id));
+    setTab(shift.cases[id]?.result ? 'debrief' : 'overview');
+    setWalkthrough(false);
+  }
+
   function selectScenario(index) {
     setCurrentIndex(index);
     setShift((prev) => startClock({ ...prev, view: 'queue' }, queue[index].id));
     setTab(shift.cases[queue[index].id]?.result ? 'debrief' : 'overview');
-    setWalkthrough(false);
-  }
-
-  // Defend a Red Ops incident in the queue
-  function handleDefendFromRedOps(scenarioId, redRun) {
-    setShift((prev) => startClock({
-      ...prev,
-      view: 'queue',
-      redOpsTarget: scenarioId,
-      redOps: { scenarioId, ...redRun, completedAt: Date.now() },
-    }, scenarioId));
-    const idx = withRedOpsTarget(dealt, scenarioId, SCENARIOS).findIndex((s) => s.id === scenarioId);
-    if (idx !== -1) setCurrentIndex(idx);
-    setTab(shift.cases[scenarioId]?.result ? 'debrief' : 'overview');
     setWalkthrough(false);
   }
 
@@ -389,11 +409,9 @@ export default function SOCAnalystSim() {
   function makeReport() {
     const boards = buildBoards({
       progress,
-      redProgress,
       found: loadFound(),
       fastRuns: loadFastTriageRuns(),
       library: SCENARIOS,
-      operationIds: RED_OP_IDS,
       secretsTotal: EGGS.length,
     });
     return buildShiftReport({
@@ -438,22 +456,7 @@ export default function SOCAnalystSim() {
     clearLastReport();
     setLastReport(null);
     setReportView(null);
-    // Red Ops runs (rank kept)
-    const freshRed = resetRedProgress(redProgress);
-    saveRedProgress(freshRed);
-    setRedProgress(freshRed);
     startNextShift(freshProgress);
-  }
-
-  // Record a Red Ops run; returns a new rank if promoted
-  function handleRedRunFinished(operationId, result) {
-    const before = redStatus(redProgress.history, RED_OP_IDS, redProgress.checkpointRankIndex);
-    const next = advanceRedCheckpoint(recordRedRun(redProgress, buildRedRecord(operationId, result)), RED_OP_IDS);
-    saveRedProgress(next);
-    setRedProgress(next);
-    const after = redStatus(next.history, RED_OP_IDS, next.checkpointRankIndex);
-    announceEgg(matchGhostwire(next.history, RED_OP_IDS));
-    return after.rankIndex > before.rankIndex ? after.rank : null;
   }
 
   function setView(view) {
@@ -490,20 +493,16 @@ export default function SOCAnalystSim() {
   useEffect(() => {
     const timer = setTimeout(() => {
       pushStandingQuietly(standingPayload({
-        progress, redProgress, found: loadFound(), fastRuns: loadFastTriageRuns(),
-        library: SCENARIOS, operationIds: RED_OP_IDS,
+        progress, found: loadFound(), fastRuns: loadFastTriageRuns(),
+        library: SCENARIOS,
       }));
     }, 2500);
     return () => clearTimeout(timer);
-  }, [progress, redProgress, shift.view]);
+  }, [progress, shift.view]);
 
-  const redRank = useMemo(
-    () => redStatus(redProgress.history, RED_OP_IDS, redProgress.checkpointRankIndex),
-    [redProgress]
-  );
   // Blue team career
   const career = useMemo(
-    () => careerStatus(progress.history, SCENARIOS, progress.checkpointRankIndex),
+    () => careerStatus(progress.history, SCENARIOS, progress.checkpointRankIndex, INCIDENTS),
     [progress]
   );
   const openCount = queue.length - closedCases.length;
@@ -543,7 +542,6 @@ export default function SOCAnalystSim() {
         <div className="app-content">
       <AppHeader
         blueRank={career.rank}
-        redRank={redRank.rank}
         shiftWindow={shiftHeader.window}
         openCount={openCount}
         closedCount={closedCases.length}
@@ -565,6 +563,8 @@ export default function SOCAnalystSim() {
             progress={progress}
             onFullReset={handleFullReset}
             onPreviewReport={previewReport}
+            career={career}
+            onGo={setView}
           />
         </Page>
       )}
@@ -581,15 +581,27 @@ export default function SOCAnalystSim() {
         </Page>
       )}
 
-      {shift.view === 'redops' && (
-        <Page width={1000}>
-          <RedOpsView onDefend={handleDefendFromRedOps} progress={redProgress} onRunFinished={handleRedRunFinished} />
-        </Page>
-      )}
-
       {shift.view === 'team' && (
         <Page width={1000}>
           <TeamTab progress={progress} closedCases={closedCases} warRoomActive={!!shift.warRoom} rank={career.rank} />
+        </Page>
+      )}
+
+      {shift.view === 'tier2' && (
+        <Page width={1100}>
+          <Tier2Desk career={career} escalations={shift.escalations || []} cases={shift.cases} onPickUp={pickUpIncident} />
+        </Page>
+      )}
+
+      {shift.view === 'career' && (
+        <Page width={1100}>
+          <CareerPath career={career} progress={progress} onGo={setView} />
+        </Page>
+      )}
+
+      {shift.view === 'company' && (
+        <Page width={1200}>
+          <CompanyView />
         </Page>
       )}
 
@@ -608,7 +620,7 @@ export default function SOCAnalystSim() {
 
       {shift.view === 'leaderboard' && (
         <Page width={900}>
-          <LeaderboardView progress={progress} redProgress={redProgress} onOpenSettings={() => setView('settings')} />
+          <LeaderboardView progress={progress} onOpenSettings={() => setView('settings')} />
         </Page>
       )}
 
@@ -628,7 +640,6 @@ export default function SOCAnalystSim() {
           cases={shift.cases}
           warRoom={shift.warRoom}
           shiftSummary={shiftSummary}
-          redOps={shift.redOps}
           walkthrough={walkthrough}
           tab={tab}
           onSelectScenario={selectScenario}
@@ -644,6 +655,9 @@ export default function SOCAnalystSim() {
           onFormChange={handleForm}
           onSubmit={handleSubmit}
           onRetry={handleRetry}
+          onSubmitDetection={handleDetection}
+          onScopeChange={handleScope}
+          onTimelineChange={handleTimeline}
         />
       )}
         </div>
@@ -655,7 +669,7 @@ export default function SOCAnalystSim() {
         </Suspense>
       )}
 
-      <EggHost stats={{ blueRank: career.rank, redRank: redRank.rank, closed: closedCases.length }} />
+      <EggHost stats={{ blueRank: career.rank, closed: closedCases.length }} />
 
       {showEndShiftReview && (
         <EndShiftModal

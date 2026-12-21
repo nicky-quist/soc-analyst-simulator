@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import SOCAnalystSim from '../src/SOCAnalystSim.jsx';
 import { NAV_GROUPS } from '../src/app/nav.js';
-import { RED_OPS } from '../src/data/redops.js';
 import { SCENARIOS } from '../src/data/scenarios/index.js';
-import { RED_PROGRESS_KEY } from '../src/engine/redProgressStore.js';
+import { INCIDENTS } from '../src/data/incidents/index.js';
+import { labFor } from '../src/engine/detectionLab.js';
 import { RUN_SIZE } from '../src/engine/fasttriage.js';
 import { instantiateScenario } from '../src/engine/scenarioVariants.js';
 
@@ -73,19 +73,18 @@ describe('the console shell', () => {
     expect(labels).toEqual(NAV_GROUPS.flat().map((v) => v.label));
     expect(labels).toEqual([
       'Dashboard', 'Alert queue',
-      'Alert triage', 'Fast triage', 'Red Ops',
-      'Your progress', 'Leaderboard',
-      'Security org', 'Settings',
+      'Alert triage', 'Fast triage', 'Tier 2 desk',
+      'Career path', 'Your progress', 'Leaderboard',
+      'Company', 'Security org', 'Settings',
     ]);
-    // A divider between each of the four groups.
+    // A divider between each group.
     expect(nav.querySelectorAll('[role="separator"]')).toHaveLength(NAV_GROUPS.length - 1);
   });
 
-  it('starts as a Trainee and a Recruit with a full queue', () => {
+  it('starts as a Trainee with a full queue', () => {
     render(<SOCAnalystSim />);
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Blue: Trainee')).toBeTruthy();
-    expect(within(header).getByText('Red: Recruit')).toBeTruthy();
+    expect(within(header).getByText('Trainee')).toBeTruthy();
     expect(within(header).getByText('7 open')).toBeTruthy();
     expect(within(header).getByText('0 closed')).toBeTruthy();
   });
@@ -130,6 +129,82 @@ describe('the core loop on a real dealt case', () => {
     expect(result.submission.classification).toBe(scenario.truth.classification);
     expect(result.submission.escalation).toBe(scenario.truth.escalation);
     expect(result.score.overallScore).toBeGreaterThan(0);
+  });
+
+  it('lets you write a detection rule on the debrief, and keeps it apart from the case score', async () => {
+    render(<SOCAnalystSim />);
+    goTo('Alert queue');
+    const scenario = await workCurrentCase();
+    await screen.findByRole('tab', { name: /^Debrief/ });
+    const caseScore = JSON.parse(window.localStorage.getItem(SHIFT_KEY)).cases[scenario.id].result.score.overallScore;
+    const lab = labFor(scenario);
+
+    // A rule that matches everything is refused, with a reason
+    const input = screen.getByLabelText('Your rule');
+    fireEvent.change(input, { target: { value: 'index=edr' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Test rule' }));
+    expect(await screen.findByText(/matches every event/)).toBeTruthy();
+
+    // The reference rule ships clean
+    fireEvent.change(input, { target: { value: lab.reference } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit rule' }));
+    expect(await screen.findByText('Rule score 100/100')).toBeTruthy();
+    expect(screen.getByText(/0 false positives/)).toBeTruthy();
+    expect(screen.getByText(lab.why)).toBeTruthy();
+
+    const saved = JSON.parse(window.localStorage.getItem(SHIFT_KEY)).cases[scenario.id];
+    expect(saved.detection.score).toBe(100);
+    expect(saved.result.score.overallScore).toBe(caseScore);
+  });
+
+  it('previews a Tier 2 incident from the desk: handoff, scope, timeline, graded debrief, nothing recorded', async () => {
+    render(<SOCAnalystSim />);
+    goTo('Tier 2 desk');
+    expect(screen.getByText('Opens at Tier 1 Analyst')).toBeTruthy();
+    const incident = INCIDENTS[0];
+    fireEvent.click(screen.getAllByRole('button', { name: 'Preview' })[0]);
+
+    // Joins the queue, opens on the handoff
+    expect(await screen.findByText('Handoff from Tier 1')).toBeTruthy();
+    expect(screen.getByText(incident.handoff.note)).toBeTruthy();
+
+    // Scope: tick the right things
+    openTab('Scope');
+    for (const id of incident.truth.scope) {
+      fireEvent.click(screen.getByLabelText(incident.scope.candidates.find((c) => c.id === id).label));
+    }
+    // Timeline: cards start shuffled; move the first event to the top
+    openTab('Timeline');
+    const first = incident.timeline.events.find((e) => e.id === incident.truth.timeline[0]).text;
+    while (within(screen.getByRole('list', { name: 'Timeline' })).getAllByRole('listitem')[0].textContent.indexOf(first) === -1) {
+      fireEvent.click(screen.getByRole('button', { name: `Move "${first}" earlier` }));
+    }
+
+    // Tier 2 escalation wording
+    openTab('Report');
+    expect(screen.getByRole('option', { name: 'Hand to Incident Response' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'Escalate to Tier 2 Analyst' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Skip to debrief/ }));
+    expect(await screen.findByText(/Scope · 6\/6 found/)).toBeTruthy();
+    expect(screen.getByText(/First event:/)).toBeTruthy();
+    const saved = JSON.parse(window.localStorage.getItem(SHIFT_KEY));
+    expect(saved.escalations).toEqual([{ id: incident.id, preview: true }]);
+    expect(saved.cases[incident.id].assisted).toBe(true);
+  });
+
+  it('looks up a host from inside a case and a person in the Company directory', async () => {
+    render(<SOCAnalystSim />);
+    goTo('Company');
+    openTab('People');
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'wire' } });
+    expect(screen.getByText('Hannah Stern')).toBeTruthy();
+
+    goTo('Alert queue');
+    openTab('Intel');
+    fireEvent.change(screen.getByLabelText('Host or user'), { target: { value: '10.20.9.14' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    expect(await screen.findByText(/vulnscan-01 \(Scanner/)).toBeTruthy();
   });
 
   it('keeps the work across a reload', async () => {
@@ -230,58 +305,6 @@ describe('the dashboard', () => {
     const badges = screen.getAllByText(/^(low|medium)$/);
     expect(badges.length).toBeGreaterThan(0);
     for (const badge of badges) expect(badge.style.color).toContain(`--sev-${badge.textContent}`);
-  });
-});
-
-describe('Red Ops', () => {
-  // Open the first operation
-  async function startFirstOperation() {
-    goTo('Red Ops');
-    fireEvent.click((await screen.findAllByRole('button', { name: /Start operation/ }))[0]);
-    const ops = Object.values(RED_OPS).find((o) => screen.queryByText(o.crew));
-    expect(ops, 'an operation opened').toBeTruthy();
-    return ops;
-  }
-
-  async function playMove(choice) {
-    fireEvent.click(await screen.findByRole('button', { name: choice.label }));
-    fireEvent.click(screen.getByRole('button', { name: 'Commit move' }));
-  }
-
-  const advance = () => fireEvent.click(screen.getByRole('button', { name: /^(Next stage|See the debrief)$/ }));
-
-  it('plays an operation quietly to the end, scores it, and records the run toward a rank', async () => {
-    render(<SOCAnalystSim />);
-    const ops = await startFirstOperation();
-
-    for (const stage of ops.stages) {
-      await playMove([...stage.choices].sort((a, b) => b.stealth - a.stealth)[0]);
-      expect(await screen.findByText('Slipped past')).toBeTruthy();
-      advance();
-    }
-
-    // Defend link and record
-    expect(await screen.findByRole('button', { name: /Defend this incident now/ })).toBeTruthy();
-    const saved = JSON.parse(window.localStorage.getItem(RED_PROGRESS_KEY));
-    expect(saved.history).toHaveLength(1);
-    expect(saved.history[0]).toMatchObject({ outcome: 'complete', ghost: true });
-  });
-
-  it('burns the operation when every move is loud', async () => {
-    render(<SOCAnalystSim />);
-    const ops = await startFirstOperation();
-
-    for (const stage of ops.stages) {
-      await playMove([...stage.choices].sort((a, b) => a.stealth - b.stealth)[0]);
-      expect(await screen.findByText('Caught')).toBeTruthy();
-      // Burned level
-      const burned = screen.queryByText(/Three of your moves were caught/);
-      advance();
-      if (burned) break;
-    }
-
-    await screen.findByRole('button', { name: /Defend this incident now/ });
-    expect(JSON.parse(window.localStorage.getItem(RED_PROGRESS_KEY)).history[0].outcome).toBe('burned');
   });
 });
 

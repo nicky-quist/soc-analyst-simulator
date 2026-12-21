@@ -4,7 +4,7 @@ import { NAV_GROUPS } from '../app/nav.js';
 import { C } from '../theme.js';
 import { IconButton } from '../ui/primitives.jsx';
 import {
-  IconClipboardPulse, IconCrosshair, IconDashboard, IconInbox, IconLogOut, IconSettings, IconShield,
+  IconBuilding, IconClipboardPulse, IconDashboard, IconLayers, IconRoute, IconInbox, IconLogOut, IconSettings, IconShield,
   IconStopwatch, IconThemeHalf, IconTrendingUp, IconTrophy, IconUsers,
 } from '../ui/icons.jsx';
 
@@ -13,9 +13,11 @@ const ICONS = {
   queue: IconInbox,
   triage: IconClipboardPulse,
   fasttriage: IconStopwatch,
-  redops: IconCrosshair,
+  tier2: IconLayers,
+  career: IconRoute,
   progress: IconTrendingUp,
   leaderboard: IconTrophy,
+  company: IconBuilding,
   team: IconUsers,
   settings: IconSettings,
 };

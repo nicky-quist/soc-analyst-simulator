@@ -1,6 +1,8 @@
 // Alert queue workspace
 
 import { SCENARIOS } from '../data/scenarios/index.js';
+import { isTier2 } from '../engine/incident.js';
+import { HandoffCard, ScopeTab, TimelineTab } from './Tier2Tabs.jsx';
 import { caseStatus, slaState } from '../engine/case.js';
 import { generateWarRoomAlert } from '../engine/personas.js';
 import { isResolvedCorrectly } from '../engine/scoring.js';
@@ -32,19 +34,25 @@ function CaseClock({ scenario, caseFile }) {
 }
 
 export default function CaseWorkspace({
-  queue, scenario, caseFile, cases, warRoom, shiftSummary, redOps, walkthrough, tab,
+  queue, scenario, caseFile, cases, warRoom, shiftSummary, walkthrough, tab,
   onSelectScenario, onEndShift, onSkipToDebrief, onToggleWalkthrough, onSetTab, onAskTier2,
-  onSearch, onDecode, onLookup, onAct, onFormChange, onSubmit, onRetry,
+  onSearch, onDecode, onLookup, onAct, onFormChange, onSubmit, onRetry, onSubmitDetection,
+  onScopeChange, onTimelineChange,
 }) {
   const result = caseFile.result;
   const closed = !!result;
   const status = caseStatus(caseFile);
+  const tier2 = isTier2(scenario);
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
     { id: 'investigate', label: 'Investigate', count: caseFile.searches.length || undefined },
     { id: 'intel', label: 'Intel', count: caseFile.intel.length || undefined },
     { id: 'respond', label: 'Respond', count: caseFile.actions.length || undefined },
+    ...(tier2 ? [
+      { id: 'scope', label: 'Scope', count: caseFile.scope?.length || undefined },
+      { id: 'timeline', label: 'Timeline' },
+    ] : []),
     { id: 'report', label: 'Report' },
     ...(closed ? [{ id: 'debrief', label: 'Debrief' }] : []),
   ];
@@ -110,6 +118,13 @@ export default function CaseWorkspace({
       <Tabs tabs={tabs} active={tab} onSelect={onSetTab} />
 
       <div style={{ marginTop: 20 }}>
+        {tab === 'overview' && tier2 && <HandoffCard scenario={scenario} />}
+        {tab === 'scope' && tier2 && (
+          <ScopeTab scenario={scenario} caseFile={caseFile} onChange={onScopeChange} readOnly={closed} />
+        )}
+        {tab === 'timeline' && tier2 && (
+          <TimelineTab scenario={scenario} caseFile={caseFile} onChange={onTimelineChange} readOnly={closed} />
+        )}
         {tab === 'overview' && (
           <OverviewTab
             key={scenario.id}
@@ -129,7 +144,7 @@ export default function CaseWorkspace({
             readOnly={closed}
           />
         )}
-        {tab === 'intel' && <IntelTab caseFile={caseFile} onLookup={onLookup} readOnly={closed} />}
+        {tab === 'intel' && <IntelTab caseFile={caseFile} onLookup={onLookup} readOnly={closed} scenario={scenario} />}
         {tab === 'respond' && (
           <RespondTab scenario={scenario} caseFile={caseFile} onAct={onAct} readOnly={closed} />
         )}
@@ -144,7 +159,8 @@ export default function CaseWorkspace({
           />
         )}
         {tab === 'debrief' && closed && (
-          <DebriefTab scenario={scenario} result={result} onRetry={onRetry} timeline={caseFile.timeline} actions={caseFile.actions} redOps={redOps} />
+          <DebriefTab scenario={scenario} result={result} onRetry={onRetry} timeline={caseFile.timeline} actions={caseFile.actions}
+            detection={caseFile.detection} onSubmitDetection={onSubmitDetection} />
         )}
       </div>
     </main>

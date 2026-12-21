@@ -429,12 +429,13 @@ test('Senior needs the whole library, not just the ten for the first promotion',
   assert.equal(career.criteria[0].target, `${FAKE_LIB.length}`);
 });
 
-test('full library coverage with clean skills promotes to Senior, with nothing left to chase', () => {
+test('full library coverage with clean skills promotes to Senior, and Tier 2 is what is left to chase', () => {
   const history = Array.from({ length: FAKE_LIB.length }, (_, i) => careerRecord(`s${i}`, PROMOTION_SCORE_BAR));
   const career = careerStatus(history, FAKE_LIB);
   assert.equal(career.rank, 'Senior Analyst — Tier 2 ready');
-  assert.equal(career.next, null);
-  assert.deepEqual(career.criteria, []);
+  assert.equal(career.next, 'Tier 2 Analyst');
+  assert.equal(career.criteria.length, 1);
+  assert.equal(career.criteria[0].met, false, 'no Tier 2 library, no Tier 2 rank');
 });
 
 test('a consistent escalation lean blocks Senior even with full score coverage', () => {

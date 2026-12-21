@@ -4,6 +4,8 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 import { SCENARIOS } from '../src/data/scenarios/index.js';
+import { INCIDENTS } from '../src/data/incidents/index.js';
+import { labFor } from '../src/engine/detectionLab.js';
 import { instantiateScenario } from '../src/engine/scenarioVariants.js';
 
 const EDGE = process.env.EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -18,6 +20,8 @@ mkdirSync(FRAMES, { recursive: true });
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 1, colorScheme: 'light' });
 const page = await context.newPage();
+// Keep the online board out of the shots: those requests just never answer
+await context.route(/supabase\.co/, () => {});
 // Fixed clock
 await page.clock.install({ time: new Date(2026, 8, 29, 10, 0, 0) });
 await page.clock.resume();
@@ -92,24 +96,41 @@ await page.getByRole('tab', { name: /^Debrief/ }).waitFor();
 await page.evaluate(() => window.scrollTo(0, 0));
 await shot('debrief');
 
-// 6. Red Ops: a loud move, and the SOC's reaction beside it.
-await goTo('Red Ops');
-await page.getByRole('button', { name: /Start operation/ }).first().click();
-await page.locator('button[aria-pressed]').first().click();
-await page.getByRole('button', { name: 'Commit move' }).click();
-await shot('redops');
+// 6. The detection lab on the same debrief: the reference rule, submitted.
+await page.getByLabel('Your rule').fill(labFor(scenario).reference);
+await page.getByRole('button', { name: 'Submit rule' }).click();
+await page.getByText('Rule score 100/100').waitFor();
+await page.getByText('Detection lab: write the rule').scrollIntoViewIfNeeded();
+await page.evaluate(() => window.scrollBy(0, 180));
+await shot('detection-lab');
 
-// 7. Fast Triage: a card mid-run.
+// 7. The Tier 2 desk: preview an incident and scope it.
+await goTo('Tier 2 desk');
+await page.getByRole('button', { name: 'Preview' }).first().click();
+await page.getByText('Handoff from Tier 1').waitFor();
+await openTab('Scope');
+const incident = INCIDENTS[0];
+for (const id of incident.truth.scope.slice(0, 4)) {
+  await page.getByLabel(incident.scope.candidates.find((c) => c.id === id).label).check();
+}
+await page.evaluate(() => window.scrollTo(0, 0));
+await shot('tier2-scope');
+
+// 8. The company the SOC defends.
+await goTo('Company');
+await shot('company');
+
+// 9. Fast Triage: a card mid-run.
 await goTo('Fast triage');
 await page.getByRole('button', { name: /Start run/ }).click();
 await page.waitForTimeout(500);
 await shot('fast-triage');
 
-// 8. The leaderboard.
+// 10. The leaderboard.
 await goTo('Leaderboard');
 await shot('leaderboard');
 
-// 9. The shift report.
+// 11. The shift report.
 await goTo('Dashboard');
 await page.getByRole('button', { name: /Preview shift report/ }).click();
 await page.getByRole('dialog', { name: 'Shift report' }).waitFor();

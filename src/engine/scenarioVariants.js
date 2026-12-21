@@ -100,3 +100,15 @@ export function instantiateScenario(scenario, seedKey) {
   }
   return deepSubstitute(scenario, replacements);
 }
+
+// Carry a dealt case's swaps over to data kept outside the scenario (base values -> dealt values)
+export function retarget(node, base, instance) {
+  const replacements = [];
+  for (const [key, v] of Object.entries(base?.variables || {})) {
+    const picked = instance?.variables?.[key]?.value;
+    if (!picked || picked === v.value) continue;
+    replacements.push([v.value, picked]);
+    if (v.value.toLowerCase() !== v.value) replacements.push([v.value.toLowerCase(), picked.toLowerCase()]);
+  }
+  return replacements.length ? deepSubstitute(node, replacements) : node;
+}

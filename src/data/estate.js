@@ -18,7 +18,7 @@ const SHIFT_BLOCKS = [
 ];
 
 const IR_ON_CALL = ['M. Bell', 'R. Okonkwo', 'T. Vasquez', 'J. Hale', 'A. Duarte'];
-const DUTY_CISO = ['S. Okafor', 'D. Lindqvist', 'P. Raghavan'];
+const DUTY_CISO = ['S. Okafor', 'D. Lindqvist', 'T. Alvarez'];
 
 function shiftBlock(hour) {
   if (hour < 7) return SHIFT_BLOCKS[0];

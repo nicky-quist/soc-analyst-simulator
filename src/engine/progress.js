@@ -24,6 +24,9 @@ export const SKILLS = [
   },
   { id: 'report', label: 'Report', test: (s) => (s.scorableCount ? s.matchedCount === s.scorableCount : null) },
   { id: 'sla', label: 'Response time', test: (s) => s.withinResponseTarget ?? null },
+  // Tier 2 only
+  { id: 'scoping', label: 'Scoping', test: (s) => (s.scope ? s.scope.credit === 1 : null) },
+  { id: 'timeline', label: 'Timeline', test: (s) => (s.timeline ? s.timeline.credit >= 0.8 : null) },
 ];
 
 const skillById = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
@@ -202,7 +205,11 @@ export const CAREER_RANKS = [
   { id: 'trainee', label: 'Trainee' },
   { id: 'analyst', label: 'Tier 1 Analyst' },
   { id: 'senior', label: 'Senior Analyst — Tier 2 ready' },
+  { id: 'tier2', label: 'Tier 2 Analyst' },
 ];
+
+// Tier 2 incidents to clear for the Tier 2 rank (or all of them, if fewer)
+export const TIER2_CLEARS = 3;
 
 function bestScoreByScenario(history) {
   const best = {};
@@ -225,7 +232,7 @@ export function averageBestScore(history) {
 }
 
 // Career rank
-export function careerStatus(history, library, checkpointRankIndex = 0) {
+export function careerStatus(history, library, checkpointRankIndex = 0, tier2Library = []) {
   const best = bestScoreByScenario(history);
   const libraryIds = new Set(library.map((s) => s.id));
   const qualifying = Object.entries(best).filter(([id, score]) => libraryIds.has(id) && score >= PROMOTION_SCORE_BAR);
@@ -271,15 +278,26 @@ export function careerStatus(history, library, checkpointRankIndex = 0) {
     },
   ];
 
+  const tier2Ids = new Set(tier2Library.map((s) => s.id));
+  const tier2Cleared = Object.entries(best).filter(([id, score]) => tier2Ids.has(id) && score >= PROMOTION_SCORE_BAR).length;
+  const tier2Target = Math.min(TIER2_CLEARS, tier2Ids.size);
+  const tier2Criteria = [{
+    label: `${PROMOTION_SCORE_BAR}%+ on ${tier2Target} different Tier 2 incidents`,
+    met: tier2Target > 0 && tier2Cleared >= tier2Target,
+    current: `${tier2Cleared}`,
+    target: `${tier2Target}`,
+  }];
+
   let liveRankIndex = 0;
   if (analystCriteria.every((c) => c.met)) liveRankIndex = 1;
   if (liveRankIndex === 1 && seniorCriteria.every((c) => c.met)) liveRankIndex = 2;
+  if (liveRankIndex === 2 && tier2Criteria.every((c) => c.met)) liveRankIndex = 3;
 
   // Checkpoint holds the rank
   const rankIndex = Math.max(liveRankIndex, checkpointRankIndex);
   const rank = CAREER_RANKS[rankIndex];
   const next = CAREER_RANKS[rankIndex + 1] || null;
-  const criteria = rankIndex === 0 ? analystCriteria : rankIndex === 1 ? seniorCriteria : [];
+  const criteria = [analystCriteria, seniorCriteria, tier2Criteria][rankIndex] || [];
 
   return {
     rank: rank.label,
@@ -293,9 +311,9 @@ export function careerStatus(history, library, checkpointRankIndex = 0) {
 }
 
 // Raise the checkpoint
-export function advanceCheckpoint(progress, library) {
+export function advanceCheckpoint(progress, library, tier2Library = []) {
   const current = progress.checkpointRankIndex ?? 0;
-  const { rankIndex } = careerStatus(progress.history, library, current);
+  const { rankIndex } = careerStatus(progress.history, library, current, tier2Library);
   if (rankIndex <= current) return progress;
   return { ...progress, checkpointRankIndex: rankIndex };
 }

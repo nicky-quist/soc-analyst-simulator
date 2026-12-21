@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EGG_BY_ID, EGGS, REPO_URL } from '../data/easterEggs.js';
 import { FAST_ALERTS } from '../data/fasttriage.js';
-import { RED_OPS } from '../data/redops.js';
 import { SCENARIOS } from '../data/scenarios/index.js';
 import { announce, createKonami, subscribe } from '../engine/easterEggs.js';
 import { loadFound, saveFound, unlock } from '../engine/easterEggsStore.js';
@@ -70,7 +69,7 @@ function Overlay({ children, label, onClose }) {
 function Terminal({ stats, found }) {
   const lines = [
     ['> whoami', 'analyst'],
-    ['> rank --blue --red', `Blue: ${stats.blueRank}\nRed:  ${stats.redRank}`],
+    ['> rank', stats.blueRank],
     ['> cases --closed', `${stats.closed} closed this shift`],
     ['> secrets --found', `${found} of ${EGGS.length}`],
     ['> exit', ''],
@@ -94,7 +93,7 @@ function Credits({ found }) {
       <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 4 }}>SEA SOC Analyst Console</div>
       <div style={{ fontSize: 14, marginBottom: 14 }}>Built by <strong>Nicholas Quist</strong>.</div>
       <div style={{ fontSize: 12.5, color: C.textSecondary, lineHeight: 1.7, marginBottom: 14 }}>
-        {SCENARIOS.length} scenarios · {Object.keys(RED_OPS).length} Red Ops operations · {FAST_ALERTS.length} Fast Triage cards<br />
+        {SCENARIOS.length} scenarios · {FAST_ALERTS.length} Fast Triage cards<br />
         Secrets found: {found} of {EGGS.length}
       </div>
       <a href={REPO_URL} target="_blank" rel="noopener noreferrer" style={{ color: C.primaryStrong, fontSize: 13, fontWeight: 600 }}>
